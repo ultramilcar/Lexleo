@@ -1,0 +1,92 @@
+name: LexLeo
+on:
+  push:
+    branches: ["**", "!capturas"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: lexleo-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc --version
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: lexleo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: lexleo-${{ runner.os }}-
+      - name: Motor PDF
+        run: |
+          pip download pypdfium2==5.16.1 --no-deps --platform win_amd64 --only-binary=:all: -d rueda
+          Get-ChildItem rueda\*.whl | Rename-Item -NewName rueda.zip
+          Expand-Archive rueda\rueda.zip rueda\x
+          New-Item -ItemType Directory -Force salida\app | Out-Null
+          Copy-Item rueda\x\pypdfium2_raw\pdfium.dll salida\app\
+          $h = (Get-FileHash salida\app\pdfium.dll -Algorithm SHA256).Hash.ToLower()
+          if ($h -ne '8ce04d95762c702e1ca4ad22dc32cb3fbc196db80d77dfc9b5682059cb127eaa') { throw "pdfium.dll inesperado: $h" }
+      - name: Pruebas
+        run: |
+          # Certificados ficticios, uno por cada tipo de proveedor de claves de Windows.
+          foreach ($p in 'Microsoft Software Key Storage Provider', 'Microsoft Enhanced RSA and AES Cryptographic Provider') {
+            New-SelfSignedCertificate -Type Custom -Subject 'CN=JUAN EJEMPLO PÉREZ, T=ABOGADO, C=SV' -Provider $p -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 -KeyUsage DigitalSignature, NonRepudiation -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(400) | Format-List Subject, Thumbprint
+          }
+          $env:LEXLEO_PDFIUM = "$pwd\salida\app\pdfium.dll"
+          $env:LEXLEO_PRUEBAS = "$pwd\pruebas"
+          cargo test -- --nocapture
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Compilar
+        run: |
+          cargo build --release
+          if ($LASTEXITCODE) { exit 1 }
+          Copy-Item target\release\lexleo.exe salida\app\
+          Get-ChildItem salida\app
+      - name: Instalador
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          "VERSION=$v" >> $env:GITHUB_ENV
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Select-Object -Last 3 }
+          & $iscc /Q "/DVersion=$v" instalador\lexleo.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem salida
+      - name: Recorrido con capturas
+        if: github.ref != 'refs/heads/main'
+        run: ./pruebas/recorrido.ps1
+      - name: Subir capturas
+        if: always() && github.ref != 'refs/heads/main'
+        run: |
+          if (-not (Test-Path capturas)) { exit 0 }
+          cd capturas
+          git init -q -b capturas
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -qm "Capturas de $env:GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" capturas
+      - name: Publicar versión
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "v$env:VERSION" 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) { "La versión $env:VERSION ya está publicada."; exit 0 }
+          gh release create "v$env:VERSION" salida\LexLeo-Instalador.exe --title "LexLeo $env:VERSION" --notes-file NOVEDADES.md --target $env:GITHUB_SHA
+          if ($LASTEXITCODE) { exit 1 }
+          exit 0
