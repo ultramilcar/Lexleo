@@ -2,7 +2,11 @@
 use serde::Deserialize;
 use std::path::PathBuf;
 
-pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// LEXLEO_VERSION solo se usa al compilar la prueba de actualización.
+pub const VERSION: &str = match option_env!("LEXLEO_VERSION") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
 const FUENTE: &str = "https://api.github.com/repos/ultramilcar/lexleo/releases/latest";
 const INSTALADOR: &str = "LexLeo-Instalador.exe";
 

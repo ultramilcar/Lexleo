@@ -51,6 +51,7 @@ jobs:
           }
           $env:LEXLEO_PDFIUM = "$pwd\salida\app\pdfium.dll"
           $env:LEXLEO_PRUEBAS = "$pwd\pruebas"
+          $env:LEXLEO_RED = if ($env:GITHUB_REF -ne 'refs/heads/main') { '1' } else { $null }
           cargo test --release -- --nocapture --test-threads=1
           if ($LASTEXITCODE) { exit 1 }
       - name: Compilar
@@ -76,6 +77,14 @@ jobs:
           & $iscc /Q "/DVersion=$v" instalador\lexleo.iss
           if ($LASTEXITCODE) { exit 1 }
           Get-ChildItem salida
+      - name: Versión antigua para probar la actualización
+        if: github.ref != 'refs/heads/main'
+        run: |
+          $env:LEXLEO_VERSION = '0.9.0'
+          cargo build --release
+          if ($LASTEXITCODE) { exit 1 }
+          New-Item -ItemType Directory -Force antigua | Out-Null
+          Copy-Item target\release\lexleo.exe antigua\
       - name: Recorrido con capturas
         if: github.ref != 'refs/heads/main'
         timeout-minutes: 10

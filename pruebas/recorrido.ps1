@@ -120,6 +120,18 @@ Di "procesos lexleo: $(@(Get-Process lexleo).Count) (esperado 2)"
 [U]::Clic($x0 + 140, $y0 + 656); Espera 1500; Foto '20-ajustes'
 Get-Process lexleo | ForEach-Object { Di "proceso $($_.Id) memoria=$([int]($_.WorkingSet64/1MB)) MB cpu=$([math]::Round($_.CPU,2)) s" }
 
+# Actualización desde GitHub con un clic, partiendo de una versión anterior y con documentos abiertos.
+Get-Process lexleo | Stop-Process -Force; Espera 1000
+Copy-Item antigua\lexleo.exe $app -Force
+$p = Start-Process "$app\lexleo.exe" -ArgumentList "`"$esc`"" -PassThru; Espera 5000; $p.Refresh()
+[U]::MoveWindow($p.MainWindowHandle, 60, 30, 1240, 800, $true) | Out-Null; Espera 700; Foto '21-version-antigua'
+[U]::Clic($x0 + 140, $y0 + 656); Espera 1500; Foto '22-hay-version'
+$q = Select-String -Path pruebas\recorrido.ps1 -Pattern 'actualizar-ahora=(\d+)' | Select-Object -First 1
+[U]::Clic($x0 + 110, $y0 + [int]$q.Matches[0].Groups[1].Value); Espera 25000; Foto '23-actualizada'
+# actualizar-ahora=300
+Di "version instalada: $((Get-Item "$app\lexleo.exe").VersionInfo.FileVersion) tamaño $((Get-Item "$app\lexleo.exe").Length)"
+Get-Process lexleo -ErrorAction SilentlyContinue | ForEach-Object { Di "tras actualizar solo: $($_.Id) $($_.MainWindowTitle)" }
+
 # Actualización con todo abierto.
 Correr "$pwd\salida\LexLeo-Instalador.exe" @('/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/ACTUALIZA=1', "/LOG=$dir\actualizar.txt")
 Espera 5000; Foto '15-tras-actualizar'
