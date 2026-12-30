@@ -63,12 +63,14 @@ fn marcar_firmar_y_comprobar() {
         assert!(existentes(&lopdf::Document::load_mem(&q).unwrap()).is_empty());
         // Dos firmas sucesivas, en páginas distintas.
         let d = pf.abrir(&m, None).unwrap();
-        let mut v = m;
+        // El documento abierto sigue leyendo `m`: debe vivir hasta cerrarlo.
+        let mut v = m.clone();
         for pag in 0..3usize {
             let t = pf.tamano(&d, pag);
             let pg = unsafe { (pf.FPDF_LoadPage)(d.h, pag as i32) };
             let af = motor::afin(&pf, pg, t.0, t.1);
             let caja = af.inversa().r(R { x0: 150.0, y0: 480.0, x1: 380.0, y1: 558.0 });
+            unsafe { (pf.FPDF_ClosePage)(pg) };
             v = firmar(&v, &Lugar { pag, caja, giro: af.giro() }, &pl, &campos, &im, &*f).unwrap();
             let r = revisar(&v);
             assert_eq!(r.len(), pag + 1);
@@ -76,6 +78,7 @@ fn marcar_firmar_y_comprobar() {
             assert!(r.last().unwrap().cubre_todo && r.last().unwrap().pag == Some(pag));
             assert!(pag == 0 || !r[0].cubre_todo);
         }
+        pf.cerrar(d);
         // Un solo byte distinto dentro de lo firmado debe detectarse.
         let mut z = v.clone();
         let i = z.windows(6).position(|w| w == b"endobj").unwrap();
@@ -90,6 +93,8 @@ fn marcar_firmar_y_comprobar() {
         let azules = px.chunks_exact(4).filter(|p| p[2] as i32 - p[0] as i32 > 60).count();
         assert!(azules > 60, "{n}: la rúbrica no se ve ({azules})");
         image::save_buffer(sal.join(format!("{n}.png")), &px, w as u32, h as u32, image::ColorType::Rgba8).unwrap();
+        unsafe { (pf.FPDF_ClosePage)(pg) };
+        pf.cerrar(d);
         std::fs::write(sal.join(format!("{n}.pdf")), v).unwrap();
     }
     }
