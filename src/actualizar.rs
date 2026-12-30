@@ -44,6 +44,9 @@ fn agente() -> ureq::Agent {
 
 /// `Ok(None)`: ya está al día.
 pub fn revisar() -> Result<Option<Nueva>, String> {
+    revisar_desde(VERSION)
+}
+fn revisar_desde(actual: &str) -> Result<Option<Nueva>, String> {
     let r = agente().get(FUENTE).header("Accept", "application/vnd.github+json").call();
     let mut r = match r {
         Ok(r) => r,
@@ -51,7 +54,7 @@ pub fn revisar() -> Result<Option<Nueva>, String> {
         Err(_) => return Err("No se pudo consultar GitHub. Revisa tu conexión a internet.".into()),
     };
     let p: Publicacion = r.body_mut().read_json().map_err(|_| "GitHub respondió algo inesperado.".to_string())?;
-    if numeros(&p.tag_name) <= numeros(VERSION) {
+    if numeros(&p.tag_name) <= numeros(actual) {
         return Ok(None);
     }
     let a = p.assets.into_iter().find(|a| a.name == INSTALADOR).ok_or("La versión nueva aún no tiene instalador.")?;
@@ -81,6 +84,18 @@ pub fn instalar(ruta: &std::path::Path) -> Result<(), String> {
 
 #[cfg(test)]
 mod pruebas {
+    /// Con LEXLEO_RED=1 consulta GitHub de verdad y descarga el instalador publicado.
+    #[test]
+    fn version_publicada() {
+        if std::env::var_os("LEXLEO_RED").is_none() {
+            return;
+        }
+        let n = super::revisar_desde("0.0.1").unwrap().expect("hay una versión publicada");
+        let r = super::descargar(&n).unwrap();
+        println!("publicada {} en {} ({} bytes)", n.version, r.display(), std::fs::metadata(&r).unwrap().len());
+        let malo = super::Nueva { sha256: "00".into(), ..n };
+        assert!(super::descargar(&malo).is_err());
+    }
     #[test]
     fn orden_de_versiones() {
         assert!(super::numeros("v1.10.0") > super::numeros("1.9.3"));

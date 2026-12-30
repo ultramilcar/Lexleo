@@ -1076,7 +1076,7 @@ impl App {
         let Some(m) = &self.modal else { return };
         let t = self.t;
         let (id, titulo, texto, si, no) = match m {
-            Modal::Cerrar { doc, .. } => (*doc, "¿Guardar los cambios?", "Agregaste marcas que aún no se han guardado.", "Guardar", "No guardar"),
+            Modal::Cerrar { doc, .. } => (*doc, "¿Guardar los cambios?", "Hiciste cambios que aún no se han guardado.", "Guardar", "No guardar"),
             Modal::CambioAjeno { doc } => (*doc, "El archivo cambió fuera de LexLeo", "Otro programa lo modificó después de que lo abriste. Para no perder esa versión, guarda la tuya como copia.", "Guardar como copia", "Reemplazar"),
         };
         let nombre = self.docs.iter().find(|d| d.id == id).map(|d| d.nombre()).unwrap_or_default();

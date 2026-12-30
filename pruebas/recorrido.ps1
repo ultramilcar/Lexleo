@@ -105,15 +105,18 @@ foreach ($modo in 4, 1) {
 # Consumo en reposo de la ventana y del componente residente.
 $a = @{}; Get-Process lexleo | ForEach-Object { $a[$_.Id] = $_.CPU }; Espera 5000
 Get-Process lexleo | ForEach-Object { Di "reposo $($_.Id): $([math]::Round(($_.CPU - $a[$_.Id]) / 5 * 100, 2)) % de un núcleo" }
-# LexLeo como predeterminado: icono de los archivos y estado en Ajustes.
-Set-Item -Path (New-Item 'HKCU:\Software\Classes\.pdf' -Force).PSPath -Value 'LexLeo.pdf'
-Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf' -Recurse -Force -ErrorAction SilentlyContinue
-Stop-Process -Name explorer -Force; Espera 5000
-Start-Process explorer.exe $casos; Espera 5000
+# Elegir LexLeo como predeterminado desde la ventana de Windows y ver el icono de los archivos.
 $e = (New-Object -ComObject Shell.Application).Windows() | Select-Object -First 1
-[U]::MoveWindow([IntPtr]$e.HWND, 40, 30, 1100, 700, $true) | Out-Null
-$e.Document.CurrentViewMode = 1; $e.Document.IconSize = 96; Espera 2500; Foto '16-iconos'
-Start-Process "$casos\girado.pdf"; Espera 3000; Foto '17-abierto-por-windows'
+if (-not $e) { Start-Process explorer.exe $casos; Espera 5000; $e = (New-Object -ComObject Shell.Application).Windows() | Select-Object -First 1 }
+[U]::ShowWindow([IntPtr]$e.HWND, 9) | Out-Null; [U]::MoveWindow([IntPtr]$e.HWND, 40, 30, 1100, 700, $true) | Out-Null
+Start-Process "$casos\girado.pdf"; Espera 4000; Foto '16-elegir'
+[U]::Clic(664, 364); Espera 600; [U]::Clic(698, 732); Espera 5000; Foto '17-abierto-por-windows'
+[U]::ShowWindow($p.MainWindowHandle, 6) | Out-Null; Espera 800
+$e.Document.CurrentViewMode = 1; $e.Document.IconSize = 96; Espera 2500; Foto '18-iconos'
+$e.Document.CurrentViewMode = 4; Espera 1500; Foto '19-lista'
+Start-Process "$casos\objstm.pdf"; Espera 3000
+$b = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea; [U]::MoveWindow($p.MainWindowHandle, 60, 30, 1240, 800, $true) | Out-Null; Espera 500
+[U]::Clic($x0 + 140, $y0 + 656); Espera 1500; Foto '20-ajustes'
 Get-Process lexleo | ForEach-Object { Di "proceso $($_.Id) memoria=$([int]($_.WorkingSet64/1MB)) MB cpu=$([math]::Round($_.CPU,2)) s" }
 
 # Actualización con todo abierto.
