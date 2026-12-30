@@ -301,6 +301,8 @@ impl Vigia {
                 if k < 1.2 {
                     self.mostrar(k.min(1.0));
                 }
+                // Se mantiene por encima del cuadrito de información del Explorador.
+                let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOREDRAW);
                 let r = RUEDA.load(Ordering::Relaxed);
                 if r.abs() >= 120 {
                     RUEDA.store(0, Ordering::Relaxed);
@@ -563,7 +565,8 @@ fn tarjeta(pf: &Pdfium, a: &Abierto, q: &Pedido) -> Tarjeta {
             let dentro = (0.5 - d).clamp(0.0, 1.0);
             // Sombra suave, un poco desplazada hacia abajo.
             let s = distancia(fx, fy - 6.0 * e, caja, 16.0 * e);
-            let s = (1.0 - (s / (24.0 * e)).clamp(0.0, 1.0)).powi(3) * 0.42;
+            let s = ((24.0 * e - s) / (46.0 * e)).clamp(0.0, 1.0);
+            let s = s * s * (3.0 - 2.0 * s) * 0.5;
             let mut c = rgb(t.panel);
             if d > -1.2 * e {
                 c = mezcla(c, rgb(t.suave), 0.35);

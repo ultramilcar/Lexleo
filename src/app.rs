@@ -156,10 +156,17 @@ pub struct App {
 pub fn ejecutar(rutas: Vec<PathBuf>) -> eframe::Result {
     let aj = Ajustes::cargar();
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../recursos/icono/lexleo-256.png")).unwrap_or_default();
-    let t = aj.ventana.unwrap_or([1180.0, 820.0]);
+    let mut t = aj.ventana.unwrap_or([1180.0, 860.0]);
+    let mut marco = ViewportBuilder::default();
+    // Nunca más grande que la pantalla, y centrada sobre la barra de tareas.
+    let area = sistema::area_de_trabajo();
+    if let Some([x, y, w, h]) = area {
+        t = [t[0].min(w * 0.94), t[1].min(h * 0.94)];
+        marco = marco.with_position([x + (w - t[0]) / 2.0, y + (h - t[1]) / 2.0]);
+    }
     let op = eframe::NativeOptions {
-        viewport: ViewportBuilder::default().with_title("LexLeo").with_app_id("LexLeo").with_icon(icon).with_decorations(false).with_resizable(true).with_inner_size(t).with_min_inner_size([820.0, 560.0]),
-        centered: true,
+        viewport: marco.with_title("LexLeo").with_app_id("LexLeo").with_icon(icon).with_decorations(false).with_resizable(true).with_inner_size(t).with_min_inner_size([820.0, 560.0]),
+        centered: area.is_none(),
         ..Default::default()
     };
     eframe::run_native("LexLeo", op, Box::new(|cc| Ok(Box::new(App::nueva(cc, aj, rutas)))))
@@ -446,6 +453,8 @@ impl App {
         let af = d.afin(pag);
         let lugar = Lugar { pag, caja: af.inversa().r(caja), giro: af.giro() };
         d.ocupado = Some("Esperando tu contraseña en UKC…");
+        // Deja que la ventana de UKC aparezca al frente.
+        sistema::ceder_frente();
         let (datos, marcas, quitar, visto) = (d.datos.clone(), d.marcas.clone(), d.quitar.clone(), d.modificado_en);
         self.en_hilo(ctx, move || {
             let r = (|| {

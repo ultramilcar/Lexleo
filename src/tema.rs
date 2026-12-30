@@ -95,7 +95,10 @@ impl Tema {
             w.fg_stroke = Stroke::new(1.0, self.texto);
             w.expansion = 0.0;
         }
-        ctx.set_visuals(v);
+        // El aspecto lo decide LexLeo, no el tema claro u oscuro de Windows.
+        ctx.set_theme(Theme::Dark);
+        ctx.set_visuals_of(Theme::Dark, v.clone());
+        ctx.set_visuals_of(Theme::Light, v);
     }
 }
 

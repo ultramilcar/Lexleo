@@ -65,6 +65,7 @@ Di "procesos lexleo: $(@(Get-Process lexleo).Count) (esperado 2: ventana y previ
 [U]::MoveWindow($p.MainWindowHandle, 60, 30, 1240, 840, $true) | Out-Null; Espera 900; Foto '03-movida'
 # Coordenadas relativas al panel derecho, de 304 puntos de ancho.
 $x0 = 60 + 1240 - 304; $y0 = 30
+[U]::Clic($x0 + 140, $y0 + 656); Espera 1200; Foto '03b-ajustes'; [U]::Clic($x0 + 32, $y0 + 76); Espera 700
 [U]::Clic($x0 + 140, $y0 + 256); Espera 3000; Foto '04-firmar'
 [U]::Clic(500, 520); Espera 900; Foto '05-colocada'
 [U]::Clic($x0 + 120, $y0 + 840 - 42); Espera 1300; Foto '06-firmado'
@@ -100,11 +101,19 @@ foreach ($modo in 4, 1) {
 }
 # Previsualización en el escritorio.
 (New-Object -ComObject Shell.Application).MinimizeAll(); Espera 1500
-$r = [Windows.Automation.AutomationElement]::RootElement.FindFirst([Windows.Automation.TreeScope]::Children, (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ClassNameProperty, 'Progman')))
-$it = if ($r) { $r.FindAll([Windows.Automation.TreeScope]::Descendants, $c) }
-foreach ($k in $it) { Di "escritorio [$($k.Current.AutomationId)] $($k.Current.Name) $($k.Current.BoundingRectangle)" }
-$k = @($it | Where-Object { $_.Current.Name -like 'Escrito*' })[0]
-if ($k) { $q = $k.Current.BoundingRectangle; [U]::Mover([int]($q.X + $q.Width / 2), [int]($q.Y + $q.Height / 3)); Espera 2000; Foto '14-escritorio' }
+[U]::Mover(38, 645); Espera 2200; Foto '14-escritorio'; [U]::Mover(900, 500); Espera 500
+# Consumo en reposo de la ventana y del componente residente.
+$a = @{}; Get-Process lexleo | ForEach-Object { $a[$_.Id] = $_.CPU }; Espera 5000
+Get-Process lexleo | ForEach-Object { Di "reposo $($_.Id): $([math]::Round(($_.CPU - $a[$_.Id]) / 5 * 100, 2)) % de un núcleo" }
+# LexLeo como predeterminado: icono de los archivos y estado en Ajustes.
+Set-Item -Path (New-Item 'HKCU:\Software\Classes\.pdf' -Force).PSPath -Value 'LexLeo.pdf'
+Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf' -Recurse -Force -ErrorAction SilentlyContinue
+Stop-Process -Name explorer -Force; Espera 5000
+Start-Process explorer.exe $casos; Espera 5000
+$e = (New-Object -ComObject Shell.Application).Windows() | Select-Object -First 1
+[U]::MoveWindow([IntPtr]$e.HWND, 40, 30, 1100, 700, $true) | Out-Null
+$e.Document.CurrentViewMode = 1; $e.Document.IconSize = 96; Espera 2500; Foto '16-iconos'
+Start-Process "$casos\girado.pdf"; Espera 3000; Foto '17-abierto-por-windows'
 Get-Process lexleo | ForEach-Object { Di "proceso $($_.Id) memoria=$([int]($_.WorkingSet64/1MB)) MB cpu=$([math]::Round($_.CPU,2)) s" }
 
 # Actualización con todo abierto.

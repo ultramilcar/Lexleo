@@ -514,6 +514,11 @@ impl App {
             let c = Rect::from_center_size(r.center(), vec2(w, r.height()));
             ui.painter().rect_filled(c, 12.0, Color32::from_gray(0xEF));
             s.pintar_muestra(ui.painter(), c.shrink(10.0), 1.0);
+            let p = &s.aj.plantillas[s.aj.plantilla];
+            if p.rubrica.is_none() && p.sello.is_none() {
+                ui.add_space(12.0);
+                nota(ui, "Todavía no has puesto tu rúbrica ni tu sello. Agrégalos en “Editar apariencia”.", t.aviso);
+            }
             ui.add_space(12.0);
             if fila(ui, &t, "Editar apariencia", "", ico::SLIDERS_HORIZONTAL).clicked() {
                 s.ir_vista(&ctx, Vista::Plantilla);

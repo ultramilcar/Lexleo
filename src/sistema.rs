@@ -23,7 +23,7 @@ mod win {
     use windows::Win32::System::Pipes::*;
     use windows::Win32::System::Threading::*;
     use windows::Win32::UI::Controls::Dialogs::*;
-    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::Shell::{ASSOCF_NONE, ASSOCSTR_EXECUTABLE, AssocQueryStringW, ShellExecuteW};
     use windows::Win32::UI::WindowsAndMessaging::*;
     use windows::core::*;
 
@@ -130,14 +130,25 @@ mod win {
         }
     }
 
+    /// Pregunta a Windows qué programa abre hoy los PDF.
     pub fn es_predeterminado() -> bool {
-        let r = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);
-        let base = r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf";
-        // Las compilaciones recientes de Windows 11 guardan la elección en “UserChoiceLatest”.
-        [(r"UserChoiceLatest\ProgId", "ProgId"), ("UserChoice", "ProgId")]
-            .iter()
-            .find_map(|(k, v)| r.open_subkey(format!(r"{base}\{k}")).ok()?.get_value::<String, _>(v).ok())
-            .is_some_and(|p| p.eq_ignore_ascii_case("LexLeo.pdf"))
+        let mut b = [0u16; 1024];
+        let mut n = b.len() as u32;
+        let ok = unsafe { AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_EXECUTABLE, w!(".pdf"), w!("open"), Some(PWSTR(b.as_mut_ptr())), &mut n) }.is_ok();
+        let s = String::from_utf16_lossy(&b[..(n as usize).saturating_sub(1).min(b.len())]);
+        ok && Path::new(&s).file_name().is_some_and(|f| f.eq_ignore_ascii_case("lexleo.exe"))
+    }
+    /// Área útil de la pantalla principal, en puntos: x, y, ancho y alto.
+    pub fn area_de_trabajo() -> Option<[f32; 4]> {
+        unsafe {
+            let mut r = RECT::default();
+            SystemParametersInfoW(SPI_GETWORKAREA, 0, Some(std::ptr::from_mut(&mut r).cast()), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0)).ok()?;
+            let e = windows::Win32::UI::HiDpi::GetDpiForSystem().max(96) as f32 / 96.0;
+            Some([r.left, r.top, r.right - r.left, r.bottom - r.top].map(|v| v as f32 / e))
+        }
+    }
+    pub fn ceder_frente() {
+        let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };
     }
     pub fn elegir_predeterminado() {
         abrir("ms-settings:defaultapps?registeredAppUser=LexLeo");
@@ -291,6 +302,10 @@ mod otro {
         false
     }
     pub fn elegir_predeterminado() {}
+    pub fn area_de_trabajo() -> Option<[f32; 4]> {
+        None
+    }
+    pub fn ceder_frente() {}
     pub fn configurar_previa(_a: bool) {}
     pub fn elegir_abrir() -> Vec<PathBuf> {
         vec![]
