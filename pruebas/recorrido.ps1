@@ -114,8 +114,9 @@ Start-Process "$casos\girado.pdf"; Espera 4000; Foto '16-elegir'
 [U]::ShowWindow($p.MainWindowHandle, 6) | Out-Null; Espera 800
 $e.Document.CurrentViewMode = 1; $e.Document.IconSize = 96; Espera 2500; Foto '18-iconos'
 $e.Document.CurrentViewMode = 4; Espera 1500; Foto '19-lista'
-Start-Process "$casos\objstm.pdf"; Espera 3000
-$b = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea; [U]::MoveWindow($p.MainWindowHandle, 60, 30, 1240, 800, $true) | Out-Null; Espera 500
+Start-Process "$casos\objstm.pdf"; Espera 3000; Foto '19b-otro-desde-minimizada'
+Di "procesos lexleo: $(@(Get-Process lexleo).Count) (esperado 2)"
+[U]::MoveWindow($p.MainWindowHandle, 60, 30, 1240, 800, $true) | Out-Null; Espera 500
 [U]::Clic($x0 + 140, $y0 + 656); Espera 1500; Foto '20-ajustes'
 Get-Process lexleo | ForEach-Object { Di "proceso $($_.Id) memoria=$([int]($_.WorkingSet64/1MB)) MB cpu=$([math]::Round($_.CPU,2)) s" }
 

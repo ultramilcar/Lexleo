@@ -213,6 +213,8 @@ impl App {
         };
         let (t2, c2) = (tx.clone(), ctx.clone());
         sistema::escuchar(move |v| {
+            // Minimizada, la ventana no procesa mensajes: primero hay que mostrarla.
+            sistema::traer_al_frente(hwnd);
             let _ = t2.send(Mensaje::Abrir(v));
             c2.request_repaint();
         });
@@ -643,10 +645,7 @@ impl App {
                 self.buscando_certs = false;
                 self.certs_en = ctx.input(|i| i.time);
             }
-            Mensaje::Abrir(v) => {
-                sistema::traer_al_frente(self.hwnd);
-                self.abrir(ctx, v);
-            }
+            Mensaje::Abrir(v) => self.abrir(ctx, v),
             Mensaje::Version { manual, r } => {
                 self.version = match r {
                     Ok(Some(n)) => {
@@ -1145,6 +1144,13 @@ impl App {
 }
 
 impl eframe::App for App {
+    fn logic(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        // Cerrar desde la barra de tareas con la ventana minimizada: si hay cambios, se muestra para preguntar.
+        let (min, cerrar) = ctx.input(|i| (i.viewport().minimized.unwrap_or(false), i.viewport().close_requested()));
+        if min && cerrar && !self.salir && self.docs.iter().any(|d| d.con_cambios()) {
+            sistema::traer_al_frente(self.hwnd);
+        }
+    }
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.atender(&ctx);
