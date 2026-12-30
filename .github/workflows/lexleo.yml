@@ -24,7 +24,8 @@ jobs:
           rustup toolchain install stable --profile minimal --no-self-update
           rustup default stable
           rustc --version
-      - uses: actions/cache@v5
+      - uses: actions/cache/restore@v5
+        id: reserva
         with:
           path: |
             ~/.cargo/registry
@@ -50,7 +51,7 @@ jobs:
           }
           $env:LEXLEO_PDFIUM = "$pwd\salida\app\pdfium.dll"
           $env:LEXLEO_PRUEBAS = "$pwd\pruebas"
-          cargo test -- --nocapture
+          cargo test --release -- --nocapture --test-threads=1
           if ($LASTEXITCODE) { exit 1 }
       - name: Compilar
         run: |
@@ -58,6 +59,14 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           Copy-Item target\release\lexleo.exe salida\app\
           Get-ChildItem salida\app
+      - uses: actions/cache/save@v5
+        if: always() && steps.reserva.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: lexleo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
       - name: Instalador
         run: |
           $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
