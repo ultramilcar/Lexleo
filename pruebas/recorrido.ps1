@@ -25,6 +25,8 @@ function Foto($n) {
   $g = [Drawing.Graphics]::FromImage($i); $g.CopyFromScreen(0, 0, 0, 0, $i.Size); $g.Dispose()
   $i.Save("$dir\$n.png"); $i.Dispose()
 }
+# “Start-Process -Wait” esperaría también al componente residente; aquí solo interesa el instalador.
+function Correr($f, $a) { $q = Start-Process $f -ArgumentList $a -PassThru; if (-not $q.WaitForExit(90000)) { Di "se demoró: $f $a" } }
 function Espera($ms) { Start-Sleep -Milliseconds $ms }
 try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { Di "resolución: $_" }
 Espera 1500
@@ -32,7 +34,7 @@ Di ([Environment]::OSVersion.VersionString)
 
 # Instalación silenciosa.
 $t = Get-Date
-Start-Process salida\LexLeo-Instalador.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$dir\instalar.txt" -Wait
+Correr "$pwd\salida\LexLeo-Instalador.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$dir\instalar.txt")
 Di "instalado en $([int]((Get-Date) - $t).TotalSeconds) s"
 $app = "$env:LOCALAPPDATA\Programs\LexLeo"
 Get-ChildItem $app | ForEach-Object { Di "$($_.Name) $($_.Length)" }
@@ -106,12 +108,12 @@ if ($k) { $q = $k.Current.BoundingRectangle; [U]::Mover([int]($q.X + $q.Width / 
 Get-Process lexleo | ForEach-Object { Di "proceso $($_.Id) memoria=$([int]($_.WorkingSet64/1MB)) MB cpu=$([math]::Round($_.CPU,2)) s" }
 
 # Actualización con todo abierto.
-Start-Process salida\LexLeo-Instalador.exe -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/ACTUALIZA=1', "/LOG=$dir\actualizar.txt" -Wait
+Correr "$pwd\salida\LexLeo-Instalador.exe" @('/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/ACTUALIZA=1', "/LOG=$dir\actualizar.txt")
 Espera 5000; Foto '15-tras-actualizar'
 Get-Process lexleo -ErrorAction SilentlyContinue | ForEach-Object { Di "tras actualizar: $($_.Id) $($_.MainWindowTitle)" }
 
 # Desinstalación.
 Get-Process lexleo -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | Stop-Process
-Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait; Espera 2500
+Correr "$app\unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES'); Espera 2500
 Di "tras desinstalar quedan: $((Get-ChildItem $app -ErrorAction SilentlyContinue).Name -join ', ') | procesos $(@(Get-Process lexleo -ErrorAction SilentlyContinue).Count)"
 exit 0

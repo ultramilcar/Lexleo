@@ -78,6 +78,7 @@ jobs:
           Get-ChildItem salida
       - name: Recorrido con capturas
         if: github.ref != 'refs/heads/main'
+        timeout-minutes: 10
         run: ./pruebas/recorrido.ps1
       - name: Subir capturas
         if: always() && github.ref != 'refs/heads/main'
