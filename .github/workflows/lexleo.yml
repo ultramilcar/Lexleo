@@ -18,13 +18,13 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Rust
         run: |
           rustup toolchain install stable --profile minimal --no-self-update
           rustup default stable
           rustc --version
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry
@@ -45,7 +45,8 @@ jobs:
         run: |
           # Certificados ficticios, uno por cada tipo de proveedor de claves de Windows.
           foreach ($p in 'Microsoft Software Key Storage Provider', 'Microsoft Enhanced RSA and AES Cryptographic Provider') {
-            New-SelfSignedCertificate -Type Custom -Subject 'CN=JUAN EJEMPLO PÉREZ, T=ABOGADO, C=SV' -Provider $p -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 -KeyUsage DigitalSignature, NonRepudiation -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(400) | Format-List Subject, Thumbprint
+            $extra = if ($p -like '*Enhanced*') { @{ KeySpec = 'Signature' } } else { @{} }
+            New-SelfSignedCertificate @extra -Type Custom -Subject 'CN=JUAN EJEMPLO PÉREZ, T=ABOGADO, C=SV' -Provider $p -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 -KeyUsage DigitalSignature, NonRepudiation -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(400) | Format-List Subject, Thumbprint
           }
           $env:LEXLEO_PDFIUM = "$pwd\salida\app\pdfium.dll"
           $env:LEXLEO_PRUEBAS = "$pwd\pruebas"
