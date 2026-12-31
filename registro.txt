@@ -1,0 +1,35 @@
+Microsoft Windows NT 10.0.26100.0
+instalado en 3 s
+lexleo.exe 13122048
+LICENCIAS.txt 191039
+pdfium.dll 8082944
+unins000.dat 5695
+unins000.exe 4398950
+arranque: "C:\Users\runneradmin\AppData\Local\Programs\LexLeo\lexleo.exe" --previa
+previa activa: 1
+ventana: LexLeo h=197010 memoria=102 MB vivo=True
+procesos lexleo: 2 (esperado 2: ventana y previa)
+firma en el archivo: True
+existe renombrado: True
+elemento [0] Escrito de prueba 222,197,598,24
+elemento [1] girado 222,225,598,24
+elemento [2] objstm 222,253,598,24
+elemento [3] protegido 222,281,598,24
+elemento [4] Renombrado en vivo 222,309,598,24
+elemento [5] roto 222,337,598,24
+elemento [0] Escrito de prueba 222,172,74,83
+elemento [1] girado 303,172,74,68
+elemento [2] objstm 384,172,74,68
+elemento [3] protegido 465,172,74,68
+elemento [4] Renombrado en vivo 546,172,74,83
+elemento [5] roto 627,172,74,68
+reposo 360: 0 % de un núcleo
+reposo 8420: 0 % de un núcleo
+procesos lexleo: 2 (esperado 2)
+proceso 360 memoria=136 MB cpu=24.41 s
+proceso 8420 memoria=30 MB cpu=0.22 s
+version instalada: 1.1.0 tamaño 13122048
+tras actualizar solo: 2952 LexLeo
+tras actualizar: 7564 
+tras actualizar: 9068 LexLeo
+tras desinstalar quedan: libgallium_wgl.dll, opengl32.dll | procesos 0
