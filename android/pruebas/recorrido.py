@@ -248,6 +248,32 @@ def _():
     tocar('Ajustes'); time.sleep(.8); foto('ajustes'); tocar('Clara'); time.sleep(.6); foto('ajustes-claro'); tocar('Revisar actualizaciones'); time.sleep(4); foto('actualizaciones')
     sh('input keyevent KEYCODE_BACK'); time.sleep(.8); foto('inicio-claro'); tocar('Contrato de prueba'); esperar('Marcar', 15); time.sleep(1.5); foto('lector-claro'); tocar('Marcar'); time.sleep(.6); foto('marcas-claro')
 
+@paso('Actualización desde la propia aplicación')
+def _():
+    import hashlib, threading, http.server, functools
+    d = '/tmp/servidor'; os.makedirs(d, exist_ok=True); apk = open(f'{RAIZ}/android/salida/prueba.apk', 'rb').read(); open(d + '/LexLeo.apk', 'wb').write(apk)
+    json.dump([dict(tag_name='v9.9.9', draft=False, prerelease=False, body='', assets=[dict(name='LexLeo-Instalador.exe', digest='sha256:00', browser_download_url='x', size=1)]),
+        dict(tag_name='android-v1.0.0', draft=False, prerelease=False, body='Prueba', assets=[dict(name='LexLeo.apk', digest='sha256:' + hashlib.sha256(apk).hexdigest(), browser_download_url='http://10.0.2.2:8099/LexLeo.apk', size=len(apk))])], open(d + '/lista.json', 'w'))
+    s = http.server.ThreadingHTTPServer(('0.0.0.0', 8099), functools.partial(http.server.SimpleHTTPRequestHandler, directory=d)); threading.Thread(target=s.serve_forever, daemon=True).start()
+    adb('uninstall', PQ); print('   ', adb('install', f'{RAIZ}/android/salida/prueba-antigua.apk').strip()[-40:])
+    sh(f'appops set {PQ} REQUEST_INSTALL_PACKAGES allow'); sh(f'am start -W -n {PQ}/.Principal'); esperar('LexLeo 1.0.0 disponible', 20); foto('actualizacion-aviso')
+    tocar('Actualizar'); fin = time.time() + 60; n0 = 0
+    while '1.0.0' not in sh(f'dumpsys package {PQ} | grep versionName'):
+        for t in ('Update', 'UPDATE', 'Actualizar', 'Install'):
+            v = [x for x in ver(t) if x['pk'] != PQ]
+            if v: foto('actualizacion-confirmar'); sh('input tap %d %d' % centro(v[-1])); time.sleep(3)
+        assert time.time() < fin, 'no se instaló'
+        time.sleep(1)
+    time.sleep(2); sh(f'am start -W -n {PQ}/.Principal'); esperar('Escanear', 20); assert not ver('disponible', False)
+
+@paso('El archivo que se entrega (ARM) abre y escanea')
+def _():
+    print('   ', sh('getprop ro.product.cpu.abilist').strip())
+    adb('uninstall', PQ); r = adb('install', f'{RAIZ}/android/salida/prueba-arm.apk').strip(); print('   ', r[-120:])
+    if 'Success' not in r: print('    este teléfono virtual no admite ARM'); return
+    sh(f'am start -W -n {PQ}/.Principal'); esperar('Escanear', 60); u = uri('noche.jpg', 'images/media')
+    sh(f'am start -a android.intent.action.SEND -t image/jpeg -d {u} --eu android.intent.extra.STREAM {u} --grant-read-uri-permission -n {PQ}/.Principal'); esperar('Página 1 de 1', 60); sin('Mejorando', 120); time.sleep(1); foto('arm')
+
 @paso('Sin cierres inesperados')
 def _():
     l = adb('logcat', '-d', '-b', 'crash'); assert PQ not in l, l[-3000:]

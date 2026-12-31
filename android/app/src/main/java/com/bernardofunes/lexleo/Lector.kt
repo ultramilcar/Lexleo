@@ -262,7 +262,7 @@ fun Lector(app: App, d: Documento) {
                 if (abajo.isEmpty()) {
                     val c = ev.changes.first()
                     if (varios) { moviendo = false; break }
-                    if (dibuja) { terminarTrazo(); break }
+                    if (dibuja) { trazo = trazo?.let { t -> t.first to t.second + c.historical.map { h -> d.enPagina(pag, h.position) } + d.enPagina(pag, c.position) }; terminarTrazo(); break }
                     if (tomada != null && arrastra) { d.marcas.firstOrNull { it.id == tomada.id }?.let { d.cambiada(original!!, it) }; break }
                     if (arrastra) { val v = vel.calculateVelocity(); moviendo = false; if (hypot(v.x, v.y) > 80) lanzar(v); break }
                     if (largoHecho) break
@@ -295,7 +295,7 @@ fun Lector(app: App, d: Documento) {
                 ultimaMov = c.uptimeMillis
                 if (varios) { d.mover(-c.positionChange()); c.consume(); continue }
                 vel.addPosition(c.uptimeMillis, c.position)
-                if (dibuja) { trazo = trazo?.let { it.first to it.second + d.enPagina(pag, c.position) }; c.consume(); continue }
+                if (dibuja) { trazo = trazo?.let { it.first to it.second + c.historical.map { h -> d.enPagina(pag, h.position) } + d.enPagina(pag, c.position) }; c.consume(); continue }
                 if (largoHecho) { c.consume(); continue }
                 if (!arrastra && (c.position - inicio).getDistance() > limite) arrastra = true
                 if (arrastra) {
@@ -359,8 +359,8 @@ fun Lector(app: App, d: Documento) {
                     BotonIcono(Ic.ARROW_LEFT, "Volver") { salir() }
                     Column(Modifier.weight(1f).tocable("Cambiar nombre") { hoja = "nombre" }.padding(horizontal = 8.dp, vertical = 4.dp)) {
                         Texto(d.ficha.nombre, tam = 14.5.sp, peso = FontWeight.Medium, lineas = 1)
-                        val firma = when { d.firmas.isEmpty() -> ""; d.firmas.all { it.bien } -> "  ·  Firmado"; else -> "  ·  Revisa la firma" }
-                        Texto("${d.actualPagina + 1} de ${d.paginas.size}$firma", tam = 11.sp, color = if (d.firmas.isNotEmpty() && !d.firmas.all { it.bien }) T.aviso else T.suave, lineas = 1)
+                        val firma = when { d.firmas.isEmpty() -> ""; d.firmas.all { it.sana } && d.firmas.last().todo -> "  ·  Firmado"; else -> "  ·  Revisa la firma" }
+                        Texto("${d.actualPagina + 1} de ${d.paginas.size}$firma", tam = 11.sp, color = if (firma.endsWith("firma")) T.aviso else T.suave, lineas = 1)
                     }
                     AnimatedVisibility(d.cambiado, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
                         Row(Modifier.padding(end = 4.dp).clip(CircleShape).background(T.principal), verticalAlignment = Alignment.CenterVertically) {

@@ -274,7 +274,7 @@ private fun Ajustes(app: App, cerrar: () -> Unit) {
             Estado.AlDia -> "Tienes la versión más reciente (${BuildConfig.VERSION_NAME})" to true
             is Estado.Hay -> "Versión ${e.v.numero} disponible, ${peso(e.v.bytes)}" to true
             is Estado.Bajando -> "Descargando ${(e.parte * 100).toInt()} %" to false
-            Estado.Instalando -> "Instalando…" to false
+            Estado.Instalando -> "Instalando… LexLeo se cerrará; ábrela de nuevo al terminar" to false
             is Estado.Fallo -> e.motivo to true
         }
         Fila(if (e is Estado.AlDia) Ic.CHECK_CIRCLE else Ic.ARROW_CLOCKWISE, if (e is Estado.Hay) "Descargar e instalar" else "Revisar actualizaciones", det, boton, extra = {

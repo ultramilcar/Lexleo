@@ -85,7 +85,9 @@ data class Firma(
     val nombre: String, val titulo: String, val emisor: String, val cuando: String?, val integra: Boolean?, val bcr: Boolean,
     val vigente: Boolean?, val todo: Boolean, val pag: Int?, val sello: Boolean,
 ) {
-    val bien get() = integra == true && bcr && vigente != false
+    /** El contenido no cambió y el certificado estaba vigente, sea quien sea el emisor. */
+    val sana get() = integra == true && vigente != false
+    val bien get() = sana && bcr
 }
 
 fun JSONObject.texto(k: String): String? = if (isNull(k)) null else optString(k)

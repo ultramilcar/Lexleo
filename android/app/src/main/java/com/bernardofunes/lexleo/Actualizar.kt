@@ -26,7 +26,6 @@ sealed interface Estado {
 }
 
 object Actualizar {
-    private const val LISTA = "https://api.github.com/repos/ultramilcar/Lexleo/releases?per_page=30"
 
     private fun partes(v: String) = v.split(".").map { it.toIntOrNull() ?: 0 }.let { it + List(maxOf(0, 3 - it.size)) { 0 } }
     fun mayor(a: String, b: String): Boolean {
@@ -45,7 +44,7 @@ object Actualizar {
         .maxWithOrNull { a, b -> if (mayor(a.numero, b.numero)) 1 else if (mayor(b.numero, a.numero)) -1 else 0 }
 
     fun buscar(): Version? {
-        val c = URL(LISTA).openConnection() as HttpURLConnection
+        val c = URL(BuildConfig.LISTA).openConnection() as HttpURLConnection
         c.connectTimeout = 12_000; c.readTimeout = 12_000
         c.setRequestProperty("Accept", "application/vnd.github+json")
         c.setRequestProperty("User-Agent", "LexLeo")

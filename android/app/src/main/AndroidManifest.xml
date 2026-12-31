@@ -27,6 +27,7 @@
         android:largeHeap="true"
         android:localeConfig="@xml/idiomas"
         android:supportsRtl="false"
+        android:usesCleartextTraffic="${sinCifrar}"
         android:theme="@style/Inicio"
         tools:targetApi="36">
 

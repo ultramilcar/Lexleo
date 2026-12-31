@@ -53,13 +53,14 @@ jobs:
           cp app/build/outputs/mapping/release/mapping.txt salida/
           LEXLEO_ABI=x86_64 gradle --no-daemon --console=plain :app:assembleRelease
           cp app/build/outputs/apk/release/app-release-unsigned.apk salida/prueba.apk
-          LEXLEO_ABI=x86_64 LEXLEO_VERSION=0.9.0 gradle --no-daemon --console=plain :app:assembleRelease
+          LEXLEO_ABI=x86_64 LEXLEO_VERSION=0.9.0 LEXLEO_LISTA=http://10.0.2.2:8099/lista.json gradle --no-daemon --console=plain :app:assembleRelease
           cp app/build/outputs/apk/release/app-release-unsigned.apk salida/prueba-antigua.apk
           gradle --no-daemon --console=plain :falsa:assembleDebug
           cp falsa/build/outputs/apk/debug/falsa-debug.apk salida/falsa.apk
           bt="$ANDROID_HOME/build-tools/36.0.0"
           keytool -genkeypair -keystore /tmp/prueba.p12 -storepass pruebas -alias p -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Pruebas"
-          for f in prueba prueba-antigua; do
+          cp salida/LexLeo-sin-firmar.apk salida/prueba-arm.apk
+          for f in prueba prueba-antigua prueba-arm; do
             "$bt/zipalign" -P 16 -f 4 salida/$f.apk /tmp/$f.apk
             "$bt/apksigner" sign --ks /tmp/prueba.p12 --ks-pass pass:pruebas --out salida/$f.apk /tmp/$f.apk
           done

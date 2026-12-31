@@ -477,7 +477,13 @@ fn limpiar(o: &mut Foto, color: bool) -> bool {
     };
     let negro = (pct(0.006) * 0.85).clamp(0.0, 0.38);
     let blanco = (pct(0.5) - 0.085).clamp(0.78, 0.93);
-    let cr: Vec<Vec<f32>> = if color { (0..3).map(|c| borroso(&borroso(&n.par_chunks_exact(3).zip(&y).map(|(p, y)| p[c] - y).collect::<Vec<_>>(), w, h), w, h)).collect() } else { vec![] };
+    let cr: Vec<Vec<f32>> = if color { (0..3)
+            .map(|c| {
+                let v = borroso(&n.par_chunks_exact(3).zip(&y).map(|(p, y)| p[c] - y).collect::<Vec<_>>(), w, h);
+                // En una página pequeña los trazos son de uno o dos puntos: suavizar más les quitaría el color.
+                if w.min(h) < 1200 { v } else { borroso(&v, w, h) }
+            })
+            .collect() } else { vec![] };
     let vivos: usize = o
         .px
         .par_chunks_mut(w * 3)

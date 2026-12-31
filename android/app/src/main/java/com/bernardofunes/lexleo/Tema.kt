@@ -225,8 +225,8 @@ fun Dialogo(titulo: String, cerrar: () -> Unit, aceptar: String, alAceptar: () -
         confirmButton = { TextButton(alAceptar, enabled = activo) { Text(aceptar, color = if (activo) T.texto else T.suave, fontWeight = FontWeight.SemiBold) } },
         dismissButton = {
             Row {
-                otro?.let { TextButton(alOtro) { Text(it, color = T.suave) } }
-                TextButton(cerrar) { Text("Cancelar", color = T.suave) }
+                // Con tres salidas, cancelar es tocar fuera o volver: así las otras dos quedan en una línea.
+                if (otro != null) TextButton(alOtro) { Text(otro, color = T.suave) } else TextButton(cerrar) { Text("Cancelar", color = T.suave) }
             }
         },
     )

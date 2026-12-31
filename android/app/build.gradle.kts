@@ -20,6 +20,10 @@ android {
         versionCode = partes[0] * 10000 + partes[1] * 100 + partes[2]
         versionName = System.getenv("LEXLEO_VERSION") ?: version
         System.getenv("LEXLEO_VERSION")?.let { v -> v.split(".").map { it.toInt() }.let { versionCode = it[0] * 10000 + it[1] * 100 + it[2] } }
+        // Solo la prueba automática cambia esta dirección, para no depender de una versión ya publicada.
+        val lista = System.getenv("LEXLEO_LISTA")
+        buildConfigField("String", "LISTA", "\"${lista ?: "https://api.github.com/repos/ultramilcar/Lexleo/releases?per_page=30"}\"")
+        manifestPlaceholders["sinCifrar"] = (lista != null).toString()
         ndk { abiFilters += (System.getenv("LEXLEO_ABI") ?: "arm64-v8a").split(",") }
     }
     buildTypes {

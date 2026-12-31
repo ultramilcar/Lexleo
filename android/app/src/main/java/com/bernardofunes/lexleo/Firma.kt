@@ -135,7 +135,7 @@ fun HojaFirmas(d: Documento, cerrar: () -> Unit) = Hoja(cerrar) {
 fun Celebracion(app: App, d: Documento, modifier: Modifier, ver: () -> Unit) {
     val e = remember { Animatable(0f) }
     LaunchedEffect(Unit) { e.animateTo(1f, spring(.55f, 260f)); delay(2600); e.animateTo(0f, tween(220)); app.recienFirmado = false }
-    val bien = d.firmas.isEmpty() || d.firmas.all { it.bien }
+    val bien = d.firmas.isEmpty() || d.firmas.all { it.sana }
     Column(
         modifier.graphicsLayer { scaleX = .8f + .2f * e.value; scaleY = scaleX; alpha = e.value.coerceIn(0f, 1f) }.shadow(26.dp, RoundedCornerShape(30.dp)).tocable("Ver la firma", forma = RoundedCornerShape(30.dp)) { app.recienFirmado = false; ver() }.background(T.panel).padding(horizontal = 34.dp, vertical = 26.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
