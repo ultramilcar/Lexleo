@@ -24,7 +24,7 @@ pub struct Firma {
 /// Clave pública de la autoridad “BCR CA1”, con la que el Banco Central de Reserva emite los certificados.
 /// Se obtuvo de certificados emitidos por el propio BCR; es información pública.
 static BCR_CA1: std::sync::LazyLock<rsa::RsaPublicKey> = std::sync::LazyLock::new(|| {
-    let n = rsa::BigUint::parse_bytes(include_str!("../../recursos/bcr-ca1.hex").trim().as_bytes(), 16).unwrap();
+    let n = rsa::BigUint::parse_bytes(include_str!("../../../recursos/bcr-ca1.hex").trim().as_bytes(), 16).unwrap();
     rsa::RsaPublicKey::new(n, rsa::BigUint::from(65537u32)).unwrap()
 });
 

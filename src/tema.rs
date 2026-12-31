@@ -2,9 +2,7 @@
 use eframe::egui::*;
 
 pub static POPPINS_LIGERA: &[u8] = include_bytes!("../recursos/letras/Poppins_300Light.ttf");
-pub static POPPINS: &[u8] = include_bytes!("../recursos/letras/Poppins_400Regular.ttf");
 pub static POPPINS_MEDIA: &[u8] = include_bytes!("../recursos/letras/Poppins_500Medium.ttf");
-pub static POPPINS_FUERTE: &[u8] = include_bytes!("../recursos/letras/Poppins_600SemiBold.ttf");
 static ELEGANTE: &[u8] = include_bytes!("../recursos/letras/PlayfairDisplay_600SemiBold_Italic.ttf");
 
 pub use egui_phosphor::light as ico;
@@ -123,7 +121,7 @@ pub fn icono(t: f32) -> FontId {
 
 pub fn preparar(ctx: &Context) {
     let mut f = FontDefinitions::empty();
-    for (n, b) in [("normal", POPPINS), ("ligera", POPPINS_LIGERA), ("media", POPPINS_MEDIA), ("elegante", ELEGANTE)] {
+    for (n, b) in [("normal", crate::trazos::POPPINS), ("ligera", POPPINS_LIGERA), ("media", POPPINS_MEDIA), ("elegante", ELEGANTE)] {
         f.font_data.insert(n.into(), std::sync::Arc::new(FontData::from_static(b)));
         f.families.insert(fam(n), vec![n.into()]);
     }

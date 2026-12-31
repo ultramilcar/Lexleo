@@ -71,8 +71,12 @@ pub const RGBA: c_int = 0x10;
 #[cfg(windows)]
 pub const PARA_IMPRIMIR: c_int = 0x800;
 
+/// En Windows, junto al programa. En Android la resuelve el sistema por su nombre.
 fn ruta_biblioteca() -> PathBuf {
-    #[cfg(any(test, not(windows)))]
+    if cfg!(target_os = "android") {
+        return "libpdfium.so".into();
+    }
+    #[cfg(not(windows))]
     if let Some(p) = std::env::var_os("LEXLEO_PDFIUM") {
         return p.into();
     }
@@ -88,9 +92,11 @@ pub enum ErrorAbrir {
 
 impl Pdfium {
     pub fn cargar() -> Result<Self, String> {
-        let ruta = ruta_biblioteca();
+        Self::cargar_de(&ruta_biblioteca())
+    }
+    pub fn cargar_de(ruta: &Path) -> Result<Self, String> {
         unsafe {
-            let lib = libloading::Library::new(&ruta).map_err(|e| format!("No se pudo cargar el motor PDF: {e}"))?;
+            let lib = libloading::Library::new(ruta).map_err(|e| format!("No se pudo cargar el motor PDF: {e}"))?;
             let p = Self::enlazar(lib).map_err(|e| format!("El motor PDF no es compatible: {e}"))?;
             (p.FPDF_InitLibrary)();
             Ok(p)

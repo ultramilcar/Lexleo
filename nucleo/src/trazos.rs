@@ -2,14 +2,17 @@
 use std::fmt::Write;
 use std::sync::LazyLock;
 
+pub static POPPINS: &[u8] = include_bytes!("../../recursos/letras/Poppins_400Regular.ttf");
+pub static POPPINS_FUERTE: &[u8] = include_bytes!("../../recursos/letras/Poppins_600SemiBold.ttf");
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Peso {
     Normal,
     Fuerte,
 }
 
-static NORMAL: LazyLock<ttf_parser::Face<'static>> = LazyLock::new(|| ttf_parser::Face::parse(crate::tema::POPPINS, 0).unwrap());
-static FUERTE: LazyLock<ttf_parser::Face<'static>> = LazyLock::new(|| ttf_parser::Face::parse(crate::tema::POPPINS_FUERTE, 0).unwrap());
+static NORMAL: LazyLock<ttf_parser::Face<'static>> = LazyLock::new(|| ttf_parser::Face::parse(POPPINS, 0).unwrap());
+static FUERTE: LazyLock<ttf_parser::Face<'static>> = LazyLock::new(|| ttf_parser::Face::parse(POPPINS_FUERTE, 0).unwrap());
 
 fn letra(p: Peso) -> &'static ttf_parser::Face<'static> {
     match p {

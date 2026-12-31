@@ -1,6 +1,3 @@
-//! Firma electrónica certificada: apariencia, creación, comprobación y certificados disponibles.
+//! Firma electrónica: lo común viene del núcleo; aquí está el acceso a los certificados de Windows.
 pub mod almacen;
-pub mod apariencia;
-pub mod asn1;
-pub mod crear;
-pub mod verificar;
+pub use nucleo::firma::*;

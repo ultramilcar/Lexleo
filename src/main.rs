@@ -4,21 +4,18 @@ mod ajustes;
 mod app;
 mod documento;
 mod editor;
-mod escritura;
 mod firma;
-mod geom;
 mod lector;
 mod motor;
 mod panel;
-mod pdfium;
 #[cfg(windows)]
 mod previa;
 mod sistema;
 mod tema;
 #[cfg(test)]
 mod pruebas;
-mod trazos;
 
+use nucleo::{escritura, geom, pdfium, texto, trazos};
 use std::path::PathBuf;
 
 fn main() {

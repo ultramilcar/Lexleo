@@ -35,7 +35,7 @@ fn marcar_firmar_y_comprobar() {
     let Some(dir) = std::env::var_os("LEXLEO_PRUEBAS").map(PathBuf::from) else { return };
     let sal = dir.join("sal");
     std::fs::create_dir_all(&sal).unwrap();
-    let pf = Pdfium::cargar().unwrap();
+    let pf = Pdfium::cargar_de(std::path::Path::new(&std::env::var_os("LEXLEO_PDFIUM").unwrap())).unwrap();
     importar(&dir.join("rubrica.png"), &sal.join("r.png"), true).unwrap();
     // En Windows hay un certificado por cada tipo de proveedor de claves.
     let certs: Vec<_> = almacen::listar().into_iter().filter(|c| c.cert.nombre.contains("EJEMPLO")).collect();
@@ -114,7 +114,7 @@ fn imprimir() {
     let Some(dir) = std::env::var_os("LEXLEO_PRUEBAS").map(PathBuf::from) else { return };
     let sal = dir.join("sal");
     std::fs::create_dir_all(&sal).unwrap();
-    let pf = Pdfium::cargar().unwrap();
+    let pf = Pdfium::cargar_de(std::path::Path::new(&std::env::var_os("LEXLEO_PDFIUM").unwrap())).unwrap();
     for n in ["Escrito de prueba", "girado"] {
         let datos = std::fs::read(dir.join(format!("{n}.pdf"))).unwrap();
         let d = pf.abrir(&datos, None).unwrap();
