@@ -3887,3 +3887,8 @@ Section 8 -- Interpretation.
 
 ===== Bibliotecas de Rust =====
 egui, eframe, lopdf, rsa, sha2, windows, ureq, image, flate2 y otras, bajo licencias MIT o Apache-2.0.
+
+fax y jpeg-encoder (MIT o Apache-2.0; jpeg-encoder incluye partes con licencia IJG) y rayon, en el escaner.
+
+===== Bibliotecas de Android =====
+AndroidX, Jetpack Compose, CameraX y Kotlin (Apache-2.0).
