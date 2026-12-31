@@ -250,7 +250,7 @@ fun Campo(valor: String, cambiar: (String) -> Unit, modifier: Modifier = Modifie
 @Composable
 fun Dialogo(titulo: String, cerrar: () -> Unit, aceptar: String, alAceptar: () -> Unit, otro: String? = null, alOtro: () -> Unit = {}, activo: Boolean = true, contenido: @Composable ColumnScope.() -> Unit) {
     AlertDialog(
-        cerrar, Modifier.border(1.dp, T.borde, RoundedCornerShape(20.dp)), containerColor = T.panel, shape = RoundedCornerShape(20.dp), tonalElevation = 0.dp,
+        cerrar, modifier = Modifier.border(1.dp, T.borde, RoundedCornerShape(20.dp)), containerColor = T.panel, shape = RoundedCornerShape(20.dp), tonalElevation = 0.dp,
         title = { Texto(titulo, tam = 19.sp, peso = FontWeight.SemiBold) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = contenido) },
         confirmButton = { TextButton(alAceptar, enabled = activo) { Text(aceptar, color = if (activo) T.texto else T.suave, fontWeight = FontWeight.SemiBold) } },
