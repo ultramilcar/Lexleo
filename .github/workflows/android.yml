@@ -94,7 +94,8 @@ jobs:
         run: |
           # Una cámara web simulada que muestra hojas ficticias sobre una mesa.
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg v4l2loopback-dkms "linux-modules-extra-$(uname -r)" >/dev/null || true
+          for p in ffmpeg "linux-headers-$(uname -r)" "linux-modules-extra-$(uname -r)" v4l2loopback-dkms; do sudo apt-get install -y -qq "$p" >/tmp/apt.txt 2>&1 || { echo "sin $p"; tail -3 /tmp/apt.txt; }; done
+          find /lib/modules/$(uname -r) -name "videodev*" -o -name "v4l2loopback*" | head
           sudo modprobe v4l2loopback video_nr=0 card_label=hojas exclusive_caps=1 || true
           python3 android/pruebas/video.py
           if [ -e /dev/video0 ]; then
