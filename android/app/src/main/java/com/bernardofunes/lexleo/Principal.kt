@@ -57,11 +57,16 @@ class App(ctx: Application) : AndroidViewModel(ctx) {
     var claro by mutableStateOf(pref.getBoolean("claro", false)); private set
     var auto by mutableStateOf(pref.getBoolean("auto", true)); private set
     var ppp by mutableIntStateOf(pref.getInt("ppp", 200)); private set
-    var color by mutableIntStateOf(pref.getInt("color", 0)); private set
+    /** Color de líneas y texto, y aparte el del resaltador: uno oscuro taparía las letras. */
+    var color by mutableIntStateOf(pref.getInt("color", 4)); private set
+    var resalte by mutableIntStateOf(pref.getInt("resalte", 0)); private set
     fun ponerClaro(v: Boolean) { claro = v; pref.edit().putBoolean("claro", v).apply() }
     fun ponerAuto(v: Boolean) { auto = v; pref.edit().putBoolean("auto", v).apply() }
     fun ponerPpp(v: Int) { ppp = v; pref.edit().putInt("ppp", v).apply() }
-    fun ponerColor(v: Int) { color = v; pref.edit().putInt("color", v).apply() }
+    fun colorDe(u: Util) = if (u == Util.Resaltar || u == Util.Ver) resalte else color
+    fun ponerColor(u: Util, v: Int) { if (u == Util.Resaltar || u == Util.Ver) { resalte = v; pref.edit().putInt("resalte", v).apply() } else { color = v; pref.edit().putInt("color", v).apply() } }
+    /** Cierto solo la primera vez que se pregunta por esa clave. */
+    fun primera(k: String): Boolean = !pref.getBoolean("visto-$k", false).also { if (!it) pref.edit().putBoolean("visto-$k", true).apply() }
 
     val pila = mutableStateListOf<Pantalla>(Pantalla.Inicio)
     val pantalla get() = pila.last()
@@ -237,7 +242,7 @@ class App(ctx: Application) : AndroidViewModel(ctx) {
         viewModelScope.launch {
             version = withContext(Dispatchers.IO) { runCatching { Actualizar.buscar() } }.fold(
                 { v -> pref.edit().putLong("revisado", System.currentTimeMillis()).apply(); v?.let { Estado.Hay(it) } ?: if (callado) Estado.Quieto else Estado.AlDia },
-                { if (callado) Estado.Quieto else Estado.Fallo("No se pudo consultar. Revisa la conexión a internet.") },
+                { e -> android.util.Log.w("LexLeo", "actualizaciones", e); if (callado) Estado.Quieto else Estado.Fallo(if (e.message?.startsWith("GitHub") == true) "${e.message} Inténtalo más tarde." else "No se pudo consultar. Revisa la conexión a internet.") },
             )
         }
     }

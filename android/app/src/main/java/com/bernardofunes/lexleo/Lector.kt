@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.*
@@ -152,9 +153,9 @@ fun Lector(app: App, d: Documento) {
             try { animate(0f, 1f, animationSpec = tween(320, easing = FastOutSlowInEasing)) { t, _ -> d.desp = Offset(de.x + (destino.x - de.x) * t, de.y + (destino.y - de.y) * t) } } finally { moviendo = false }
         }
     }
-    val color = Color(0xFF000000 or COLORES[app.color].toLong())
+    val color = Color(0xFF000000 or COLORES[app.colorDe(d.util)].toLong())
     fun nueva(pag: Int, tipo: String, n: List<Float>, grosor: Float = 1.8f, texto: String = "", tam: Float = 0f) =
-        Marca(d.nuevoId(), pag, COLORES[app.color], grosor, d.afin(pag).giro, tipo, n, texto, tam)
+        Marca(d.nuevoId(), pag, COLORES[if (tipo == "resaltado") app.resalte else app.color], grosor, d.afin(pag).giro, tipo, n, texto, tam)
 
     fun marcarSeleccion(tipo: String) {
         val s = d.seleccion ?: return
@@ -509,13 +510,15 @@ private fun BoxScope.MenuSeleccion(app: App, d: Documento, puntas: Pair<Offset, 
 
 @Composable
 private fun BarraMarcas(app: App, d: Documento) {
+    LaunchedEffect(Unit) { if (app.primera("marcas")) app.decir("Con un dedo marcas. Con dos dedos mueves y acercas la página.") }
     Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                COLORES.forEachIndexed { i, c ->
-                    val e by animateDpAsState(if (i == app.color) 25.dp else 19.dp, spring(.6f, 500f), label = "color")
-                    Box(Modifier.size(36.dp).tocable("Color ${listOf("amarillo", "verde", "azul", "rosado", "rojo", "oscuro")[i]}", forma = CircleShape) { app.ponerColor(i) }, Alignment.Center) {
-                        Box(Modifier.size(e).clip(CircleShape).background(Color(0xFF000000 or c.toLong())).border(if (i == app.color) 2.dp else 1.dp, if (i == app.color) T.texto else T.borde, CircleShape))
+                val cual = app.colorDe(d.util)
+                COLORES.take(if (d.util == Util.Resaltar) 4 else 6).forEachIndexed { i, c ->
+                    val e by animateDpAsState(if (i == cual) 25.dp else 19.dp, spring(.6f, 500f), label = "color")
+                    Box(Modifier.size(36.dp).tocable("Color ${listOf("amarillo", "verde", "azul", "rosado", "rojo", "oscuro")[i]}", forma = CircleShape) { app.ponerColor(d.util, i) }, Alignment.Center) {
+                        Box(Modifier.size(e).clip(CircleShape).background(Color(0xFF000000 or c.toLong())).border(if (i == cual) 2.dp else 1.dp, if (i == cual) T.texto else T.borde, CircleShape))
                     }
                 }
             }
@@ -525,13 +528,24 @@ private fun BarraMarcas(app: App, d: Documento) {
                 BotonIcono(Ic.CHECK, "Terminar de marcar", tam = 22.dp) { d.util = Util.Ver; d.elegida = null }
             }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp), Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
             for ((u, i, n) in listOf(
                 Triple(Util.Resaltar, Ic.HIGHLIGHTER, "Resaltar"), Triple(Util.Subrayar, Ic.TEXT_UNDERLINE, "Subrayar"), Triple(Util.Tachar, Ic.TEXT_STRIKETHROUGH, "Tachar"),
                 Triple(Util.Lapiz, Ic.PENCIL_LINE, "Lápiz"), Triple(Util.Texto, Ic.TEXT_T, "Texto"), Triple(Util.Flecha, Ic.ARROW_UP_RIGHT, "Flecha"),
                 Triple(Util.Marco, Ic.RECTANGLE, "Marco"), Triple(Util.Mover, Ic.HAND, "Mover"), Triple(Util.Borrar, Ic.ERASER, "Borrar"),
-            )) BotonBarra(i, n, elegido = d.util == u) { d.util = u; d.elegida = null; d.seleccion = null }
+            )) Herramienta(i, n, d.util == u, Modifier.weight(1f)) { d.util = u; d.elegida = null; d.seleccion = null }
         }
+    }
+}
+
+/** Las nueve herramientas caben a lo ancho; el nombre aparece en la elegida. */
+@Composable
+private fun Herramienta(i: String, nombre: String, elegida: Boolean, modifier: Modifier, alTocar: () -> Unit) {
+    val f by animateColorAsState(if (elegida) T.alto else T.alto.copy(alpha = 0f), tween(180), label = "fondo")
+    val a by animateFloatAsState(if (elegida) 1f else 0f, tween(180), label = "nombre")
+    Column(modifier.height(56.dp).tocable(nombre, alTocar = alTocar).background(f), Arrangement.Center, Alignment.CenterHorizontally) {
+        Icono(i, 23.dp, if (elegida) T.principal else T.texto, Modifier.graphicsLayer { translationY = 7.dp.toPx() * (1f - a) })
+        androidx.compose.material3.Text(nombre, Modifier.graphicsLayer { alpha = a }.wrapContentWidth(unbounded = true).clearAndSetSemantics {}, color = T.texto, fontSize = 9.5.sp, lineHeight = 14.sp, maxLines = 1, softWrap = false)
     }
 }
 

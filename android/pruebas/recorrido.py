@@ -145,7 +145,7 @@ def _():
     tocar('Flecha'); sh(f'input swipe {int(W*.2)} {y+300} {int(W*.6)} {y+200} 400')
     tocar('Marco'); sh(f'input swipe {int(W*.6)} {y} {int(W*.85)} {y+120} 400')
     tocar('Resaltar'); tocar('Color amarillo'); sh(f'input swipe {int(W*.15)} {y+420} {int(W*.8)} {y+424} 400')
-    tocar('Texto'); tocar('Color oscuro'); sh(f'input tap {int(W*.3)} {y+520}'); time.sleep(.8)
+    tocar('Texto'); tocar('Color oscuro'); foto('barra-marcas'); sh(f'input tap {int(W*.3)} {y+520}'); time.sleep(.8)
     e = [x for x in nodos() if 'EditText' in x['c']][-1]; sh('input tap %d %d' % centro(e)); sh("input text 'Revisado%sen%soriginal'"); time.sleep(.5); foto('marcas-texto')
     tocar('Poner'); time.sleep(.6); foto('marcas'); tocar('Deshacer'); tocar('Rehacer')
     tocar('Terminar de marcar'); guardar('marcas-guardadas')
@@ -233,7 +233,7 @@ def _():
     while ver('Borrar') and not ver('Escanear'): tocar('Borrar'); x = [v for v in ver('Borrar')]; sh('input tap %d %d' % centro(x[-1])); time.sleep(1)
     u = uri('tarjeta.jpg', 'images/media')
     for _ in range(2): sh(f'am start -a android.intent.action.SEND -t image/jpeg -d {u} --eu android.intent.extra.STREAM {u} --grant-read-uri-permission -n {PQ}/.Principal'); time.sleep(3)
-    esperar('Página 2 de 2', 20); sin('Mejorando', 40); time.sleep(.8); foto('tarjeta'); tocar('Guardar PDF'); time.sleep(.7); foto('tarjeta-guardar'); tocar('Guardar'); esperar('Marcar', 20); time.sleep(2); foto('tarjeta-pdf')
+    esperar('Página 2 de 2', 20); sin('Mejorando', 40); time.sleep(.8); foto('tarjeta'); tocar('Guardar PDF'); time.sleep(.7); foto('tarjeta-guardar'); tocar('Guardar'); esperar('Marcar', 20); time.sleep(2); foto('tarjeta-pdf'); assert ver('Página 1 de 1'), 'las dos caras no quedaron en una hoja'
 
 @paso('Ajustes y apariencia clara')
 def _():

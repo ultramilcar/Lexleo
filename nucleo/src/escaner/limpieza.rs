@@ -88,7 +88,7 @@ fn pagina(tam: Tamano, r: f32) -> (f32, f32, bool) {
         return poner(m, tam == Tamano::Tarjeta);
     }
     if tam == Tamano::Auto {
-        if echada && (1.50..1.74).contains(&largo) {
+        if echada && (1.50..1.80).contains(&largo) {
             return poner((TARJETA.1, TARJETA.0), true);
         }
         let mejor = [Tamano::Carta, Tamano::A4, Tamano::Oficio, Tamano::Legal]
@@ -500,7 +500,7 @@ fn limpiar(o: &mut Foto, color: bool) -> bool {
                     let m = c[0].max(c[1]).max(c[2]) - c[0].min(c[1]).min(c[2]);
                     let k = ((m - 0.045 - 2.2 * g) / 0.07).clamp(0.0, 1.0);
                     if k > 0.0 {
-                        vivos += (k > 0.7) as usize;
+                        vivos += (k > 0.45) as usize;
                         // En lo claro y coloreado (resaltador) manda el color, no el blanco.
                         let t = t.min(1.0 - 0.6 * m * k);
                         (0..3).for_each(|z| p[z] = (t + 1.15 * k * c[z]).clamp(0.0, 1.0));
@@ -511,7 +511,7 @@ fn limpiar(o: &mut Foto, color: bool) -> bool {
             vivos
         })
         .sum();
-    vivos * 2500 > w * h
+    vivos * 16000 > w * h
 }
 
 /// Blanco y negro según el entorno de cada punto, sin motas sueltas.
