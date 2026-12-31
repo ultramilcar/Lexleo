@@ -26,7 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -322,7 +322,6 @@ fun Lector(app: App, d: Documento) {
             if (d.vista.width == 0) return@Canvas
             for (i in d.visibles()) {
                 val r = d.caja(i)
-                drawRoundRect(Color.Black.copy(alpha = if (pal.claro) .10f else .35f), r.topLeft + Offset(0f, 3f), r.size, CornerRadius(6f))
                 drawRect(Color.White, r.topLeft, r.size)
                 d.imagenes[i]?.let { drawImage(it.mapa.asImageBitmap(), IntOffset.Zero, IntSize(it.mapa.width, it.mapa.height), IntOffset(r.left.roundToInt(), r.top.roundToInt()), IntSize(r.width.roundToInt(), r.height.roundToInt()), filterQuality = FilterQuality.Medium) }
                 d.detalles[i]?.takeIf { it.version == d.version }?.let { q ->
@@ -332,18 +331,18 @@ fun Lector(app: App, d: Documento) {
                 clipRect(r.left, r.top, r.right, r.bottom) {
                     d.hallazgos.forEachIndexed { n, h -> if (h.pag == i) h.cajas.forEach { c -> val a = d.afin(i).caja(c); val o = d.aPantalla(i, a.x0, a.y0); val f = d.aPantalla(i, a.x1, a.y1); drawRect(Color(if (n == d.actual) 0xFFE8A33D else 0xFFF3DB8E), o, Size(f.x - o.x, f.y - o.y), blendMode = BlendMode.Multiply) } }
                     d.marcas.forEach { if (it.pag == i) pintar(d, it, letra) }
-                    d.elegida?.let { e -> d.marcas.firstOrNull { it.id == e && it.pag == i }?.let { m -> val a = d.afin(i).caja(m.caja.crecer(3f)); val o = d.aPantalla(i, a.x0, a.y0); val f = d.aPantalla(i, a.x1, a.y1); drawRoundRect(Color(0xFF4A5C6A), o, Size(f.x - o.x, f.y - o.y), CornerRadius(8f), Stroke(3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 9f)))) } }
+                    d.elegida?.let { e -> d.marcas.firstOrNull { it.id == e && it.pag == i }?.let { m -> val a = d.afin(i).caja(m.caja.crecer(3f)); val o = d.aPantalla(i, a.x0, a.y0); val f = d.aPantalla(i, a.x1, a.y1); drawRoundRect(Color(0xFF34383F), o, Size(f.x - o.x, f.y - o.y), CornerRadius(8f), Stroke(3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 9f)))) } }
                     trazo?.let { (p, v) -> if (p == i && v.size > 1) provisional(d, p, v, color) }
                 }
             }
             d.seleccion?.let { s ->
-                d.cajasSel.forEach { c -> val a = d.afin(s.pag).caja(c); val o = d.aPantalla(s.pag, a.x0, a.y0); val f = d.aPantalla(s.pag, a.x1, a.y1); drawRect(Color(0xFFB9CCD6), o, Size(f.x - o.x, f.y - o.y), blendMode = BlendMode.Multiply) }
+                d.cajasSel.forEach { c -> val a = d.afin(s.pag).caja(c); val o = d.aPantalla(s.pag, a.x0, a.y0); val f = d.aPantalla(s.pag, a.x1, a.y1); drawRect(Color(0xFFC6CAD1), o, Size(f.x - o.x, f.y - o.y), blendMode = BlendMode.Multiply) }
                 puntas()?.let { (a, b) ->
-                    val azul = Color(0xFF4A5C6A)
+                    val tinta = Color(0xFF34383F)
                     for ((p, lado) in listOf(a to -1f, b to 1f)) {
                         val c = p + Offset(lado * tirador, tirador)
-                        drawCircle(azul, tirador, c)
-                        drawRect(azul, Offset(min(p.x, c.x), p.y), Size(tirador, tirador))
+                        drawCircle(tinta, tirador, c)
+                        drawRect(tinta, Offset(min(p.x, c.x), p.y), Size(tirador, tirador))
                     }
                 }
             }
@@ -353,20 +352,20 @@ fun Lector(app: App, d: Documento) {
 
         // Barra superior
         AnimatedVisibility(barras || buscando, Modifier.align(Alignment.TopCenter), enter = fadeIn() + slideInVertically { -it / 2 }, exit = fadeOut() + slideOutVertically { -it / 2 }) {
-            Box(Modifier.fillMaxWidth().background(T.panel).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+            Box(Modifier.fillMaxWidth().background(T.lectura).linea(T.borde, abajo = true).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
                 if (buscando) Buscador(d, { buscando = false; d.hallazgos = emptyList() }) { irAnimado(it) }
                 else Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     BotonIcono(Ic.ARROW_LEFT, "Volver") { salir() }
                     Column(Modifier.weight(1f).tocable("Cambiar nombre") { hoja = "nombre" }.padding(horizontal = 8.dp, vertical = 4.dp)) {
-                        Texto(d.ficha.nombre, tam = 14.5.sp, peso = FontWeight.Medium, lineas = 1)
+                        Texto(d.ficha.nombre, tam = 15.sp, peso = FontWeight.SemiBold, lineas = 1)
                         val firma = when { d.firmas.isEmpty() -> ""; d.firmas.all { it.sana } && d.firmas.last().todo -> "  ·  Firmado"; else -> "  ·  Revisa la firma" }
                         Texto("${d.actualPagina + 1} de ${d.paginas.size}$firma", tam = 11.sp, color = if (firma.endsWith("firma")) T.aviso else T.suave, lineas = 1)
                     }
                     AnimatedVisibility(d.cambiado, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
-                        Row(Modifier.padding(end = 4.dp).clip(CircleShape).background(T.principal), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.tocable("Guardar", d.ocupado == null, CircleShape) { app.guardar(d) }.padding(start = 16.dp, end = 10.dp, top = 9.dp, bottom = 9.dp)) { Texto(if (d.ocupado != null) "…" else "Guardar", tam = 13.sp, color = T.sobrePrincipal, peso = FontWeight.Medium) }
+                        Row(Modifier.padding(end = 4.dp).clip(RoundedCornerShape(12.dp)).background(T.principal), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.tocable("Guardar", d.ocupado == null, RoundedCornerShape(12.dp)) { app.guardar(d) }.padding(start = 16.dp, end = 10.dp, top = 9.dp, bottom = 9.dp)) { Texto(if (d.ocupado != null) "…" else "Guardar", tam = 13.sp, color = T.sobrePrincipal, peso = FontWeight.Medium) }
                             Box(Modifier.size(1.dp, 18.dp).background(T.sobrePrincipal.copy(alpha = .25f)))
-                            Box(Modifier.tocable("Guardar como copia", d.ocupado == null, CircleShape) { hoja = "copia" }.padding(start = 8.dp, end = 12.dp, top = 9.dp, bottom = 9.dp)) { Icono(Ic.CARET_DOWN, 16.dp, T.sobrePrincipal) }
+                            Box(Modifier.tocable("Guardar como copia", d.ocupado == null, RoundedCornerShape(12.dp)) { hoja = "copia" }.padding(start = 8.dp, end = 12.dp, top = 9.dp, bottom = 9.dp)) { Icono(Ic.CARET_DOWN, 16.dp, T.sobrePrincipal) }
                         }
                     }
                     if (!d.cambiado) BotonIcono(Ic.MAGNIFYING_GLASS, "Buscar en el documento") { buscando = true; d.util = Util.Ver }
@@ -377,7 +376,7 @@ fun Lector(app: App, d: Documento) {
 
         // Barra inferior
         AnimatedVisibility((barras || d.util != Util.Ver) && !buscando, Modifier.align(Alignment.BottomCenter), enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut() + slideOutVertically { it / 2 }) {
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(T.panel).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
+            Box(Modifier.fillMaxWidth().background(T.lectura).linea(T.borde, abajo = false).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
                 AnimatedContent(d.util != Util.Ver, label = "barra", transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) using SizeTransform(clip = false) }) { marcando ->
                     if (marcando) BarraMarcas(app, d) else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), Arrangement.SpaceEvenly) {
                         BotonBarra(Ic.SIGNATURE, "Firmar") { hoja = "firmar" }
@@ -426,6 +425,9 @@ fun Lector(app: App, d: Documento) {
         }
     }
 }
+
+/** Línea fina en el borde de una barra; sustituye a las sombras. */
+private fun Modifier.linea(c: Color, abajo: Boolean) = drawBehind { val y = if (abajo) size.height - .5.dp.toPx() else .5.dp.toPx(); drawLine(c, Offset(0f, y), Offset(size.width, y), 1.dp.toPx()) }
 
 /** Quita puntos redundantes para que el lápiz quede fluido y el archivo no crezca. */
 private fun suavizar(p: List<Offset>): List<Offset> {
@@ -491,7 +493,7 @@ private fun BoxScope.MenuSeleccion(app: App, d: Documento, puntas: Pair<Offset, 
     val arriba = d.cajasSel.firstOrNull()?.let { d.aPantalla(s.pag, 0f, d.afin(s.pag).caja(it).y0).y } ?: a.y
     val alto = with(den) { 54.dp.toPx() }
     val y = if (arriba - alto * 1.3f > d.arriba) arriba - alto * 1.3f else min(b.y + with(den) { 34.dp.toPx() }, d.vista.height - d.abajo - alto)
-    Row(Modifier.align(Alignment.TopCenter).offset { IntOffset(0, y.roundToInt()) }.shadow(14.dp, CircleShape).clip(CircleShape).background(T.panel).padding(horizontal = 6.dp, vertical = 2.dp)) {
+    Row(Modifier.align(Alignment.TopCenter).offset { IntOffset(0, y.roundToInt()) }.plana(forma = RoundedCornerShape(RADIO), borde = true).padding(horizontal = 6.dp, vertical = 2.dp)) {
         BotonIcono(Ic.COPY, "Copiar") {
             alcance.launch {
                 val t = withContext(HiloPdf) { Nucleo.copiar(d.id, s.pag, min(s.a, s.b), max(s.a, s.b)) } ?: ""
@@ -517,7 +519,7 @@ private fun BarraMarcas(app: App, d: Documento) {
                 val cual = app.colorDe(d.util)
                 COLORES.take(if (d.util == Util.Resaltar) 4 else 6).forEachIndexed { i, c ->
                     val e by animateDpAsState(if (i == cual) 25.dp else 19.dp, spring(.6f, 500f), label = "color")
-                    Box(Modifier.size(36.dp).tocable("Color ${listOf("amarillo", "verde", "azul", "rosado", "rojo", "oscuro")[i]}", forma = CircleShape) { app.ponerColor(d.util, i) }, Alignment.Center) {
+                    Box(Modifier.size(36.dp).tocable("Color ${listOf("amarillo", "verde", "tinta", "rosado", "rojo", "oscuro")[i]}", forma = CircleShape) { app.ponerColor(d.util, i) }, Alignment.Center) {
                         Box(Modifier.size(e).clip(CircleShape).background(Color(0xFF000000 or c.toLong())).border(if (i == cual) 2.dp else 1.dp, if (i == cual) T.texto else T.borde, CircleShape))
                     }
                 }

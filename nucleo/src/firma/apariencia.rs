@@ -163,7 +163,7 @@ pub fn formulario(c: &mut Cambios, p: &Plantilla, datos: &Datos, w: f32, h: f32,
                 }
                 let (tam, r) = trazos::ajustar(&t, bw, bh, peso);
                 let sobra = (bh - r.len() as f32 * tam * trazos::INTERLINEA) / 2.0;
-                s.push_str("0.067 0.129 0.176 rg ");
+                s.push_str("0.043 0.047 0.055 rg ");
                 for (k, l) in r.iter().enumerate() {
                     let a = trazos::ancho(l, tam, peso);
                     let x = bx + match e.alineado { Alineado::Izquierda => 0.0, Alineado::Centro => (bw - a) / 2.0, Alineado::Derecha => bw - a };

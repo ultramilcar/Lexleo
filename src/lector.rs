@@ -116,41 +116,52 @@ impl App {
         let sobre = ctx.input(|i| !i.raw.hovered_files.is_empty());
         let nac = suave(nacer(&ctx, Id::unique("inicio"), 0.6));
         let rec: Vec<_> = self.aj.recientes.iter().take(5).cloned().collect();
-        let alto = 250.0 + if rec.is_empty() { 0.0 } else { 46.0 + rec.len() as f32 * 40.0 };
-        let mut y = area.center().y - alto / 2.0 + 14.0 * (1.0 - nac);
-        let cx = area.center().x;
+        let w = 460.0f32.min(area.width() - 48.0);
+        let alto = 296.0 + if rec.is_empty() { 0.0 } else { 40.0 + rec.len() as f32 * 54.0 };
+        let mut y = (area.center().y - alto / 2.0 - 10.0).max(area.top() + 10.0) + 14.0 * (1.0 - nac);
+        let x = area.center().x - w / 2.0;
         let p = ui.painter().clone().with_clip_rect(area);
-        let flota = if sobre { 1.06 } else { 1.0 };
-        let k = ctx.animate_value_with_time(Id::unique("flota"), flota, 0.2);
-        p.image(self.logo.id(), Rect::from_center_size(pos2(cx, y + 60.0), Vec2::splat(116.0 * k)), Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)), Color32::WHITE.gamma_multiply(nac));
-        y += 144.0;
-        p.text(pos2(cx, y), Align2::CENTER_CENTER, if sobre { "Suéltalo aquí" } else { "LexLeo" }, elegante(27.0), t.texto.gamma_multiply(nac));
-        y += 32.0;
-        p.text(pos2(cx, y), Align2::CENTER_CENTER, "Arrastra un PDF a esta ventana o elígelo de tu computadora", normal(13.0), t.suave.gamma_multiply(nac));
-        y += 24.0;
-        let mut u = ui.new_child(UiBuilder::new().max_rect(Rect::from_center_size(pos2(cx, y + 20.0), vec2(170.0, 40.0))));
-        if boton(&mut u, &t, ico::FOLDER_OPEN, "Abrir PDF", 170.0, true).clicked() {
+        let k = ctx.animate_value_with_time(Id::unique("flota"), if sobre { 1.08 } else { 1.0 }, 0.2);
+        p.image(self.logo.id(), Rect::from_center_size(pos2(x + 32.0, y + 32.0), Vec2::splat(72.0 * k)), Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)), Color32::WHITE.gamma_multiply(nac));
+        y += 88.0;
+        // Una línea firme y otra en cursiva, como en la identidad de LexLeo.
+        p.text(pos2(x, y), Align2::LEFT_TOP, if sobre { "Suéltalo aquí" } else { "Abre un PDF" }, fuerte(38.0), t.texto.gamma_multiply(nac));
+        y += 48.0;
+        p.text(pos2(x, y), Align2::LEFT_TOP, "con LexLeo.", elegante(31.0), t.suave.gamma_multiply(nac));
+        y += 66.0;
+        let lado = (w - HUECO) / 2.0;
+        let abrir = Rect::from_min_size(pos2(x, y), vec2(lado, 84.0));
+        let q = ui.interact(abrir, Id::unique("abrir-inicio"), Sense::click());
+        let e = encima(ui, &q, 0.16);
+        p.rect_filled(abrir, RADIO, t.principal.lerp_to_gamma(t.suave, 0.22 * e));
+        p.text(abrir.left_top() + vec2(26.0, 25.0), Align2::CENTER_CENTER, ico::FOLDER_OPEN, icono(21.0), t.sobre_principal);
+        p.text(abrir.left_bottom() + vec2(16.0, -20.0), Align2::LEFT_CENTER, "Elegir archivo", fuerte(14.5), t.sobre_principal);
+        accesible(ui, &q, "Elegir archivo");
+        if q.on_hover_cursor(CursorIcon::PointingHand).clicked() {
             self.elegir_archivos(&ctx);
         }
-        y += 76.0;
+        let suelta = Rect::from_min_size(pos2(x + lado + HUECO, y), vec2(lado, 84.0));
+        p.rect(suelta, RADIO, if sobre { t.alto } else { t.lectura }, Stroke::new(1.0, if sobre { t.suave } else { t.borde }), StrokeKind::Inside);
+        p.text(suelta.left_top() + vec2(26.0, 25.0), Align2::CENTER_CENTER, ico::DOWNLOAD_SIMPLE, icono(21.0), t.suave);
+        p.text(suelta.left_bottom() + vec2(16.0, -20.0), Align2::LEFT_CENTER, "O arrástralo aquí", media(13.5), t.suave);
+        y += 84.0 + 26.0;
         if !rec.is_empty() {
-            let w = 430.0f32.min(area.width() - 40.0);
-            p.text(pos2(cx - w / 2.0 + 14.0, y), Align2::LEFT_CENTER, "Recientes", media(11.5), t.suave);
-            y += 16.0;
+            p.text(pos2(x, y), Align2::LEFT_CENTER, "Recientes", fuerte(13.5), t.texto);
+            y += 18.0;
             for (k, r) in rec.iter().enumerate() {
-                let fr = Rect::from_min_size(pos2(cx - w / 2.0, y), vec2(w, 38.0));
-                y += 40.0;
+                let fr = Rect::from_min_size(pos2(x, y), vec2(w, 46.0));
+                y += 54.0;
                 let q = ui.interact(fr, Id::unique(("reciente", k)), Sense::click());
                 let e = encima(ui, &q, 0.15);
-                p.rect_filled(fr, 10.0, t.alto.gamma_multiply(e * 0.6));
+                p.rect_filled(fr, 12.0, t.panel.lerp_to_gamma(t.alto, e));
                 let nom = r.file_stem().unwrap_or_default().to_string_lossy().into_owned();
                 let carp = r.parent().and_then(|c| c.file_name()).map(|c| c.to_string_lossy().into_owned()).unwrap_or_default();
                 let gc = p.layout_no_wrap(carp, normal(12.0), t.suave);
                 let mut j = text::LayoutJob::simple_singleline(nom.clone(), normal(13.5), t.texto);
-                j.wrap = text::TextWrapping::truncate_at_width(w - gc.size().x - 48.0);
+                j.wrap = text::TextWrapping::truncate_at_width(w - gc.size().x - 52.0);
                 let g = p.layout_job(j);
-                p.galley(pos2(fr.left() + 14.0, fr.center().y - g.size().y / 2.0), g, t.texto);
-                p.galley(pos2(fr.right() - 14.0 - gc.size().x, fr.center().y - gc.size().y / 2.0), gc, t.suave);
+                p.galley(pos2(fr.left() + 16.0, fr.center().y - g.size().y / 2.0), g, t.texto);
+                p.galley(pos2(fr.right() - 16.0 - gc.size().x, fr.center().y - gc.size().y / 2.0), gc, t.suave);
                 accesible(ui, &q, &nom);
                 if q.on_hover_cursor(CursorIcon::PointingHand).clicked() {
                     self.abrir(&ctx, vec![r.clone()]);
@@ -186,13 +197,11 @@ impl App {
 
         // Páginas.
         let p = ui.painter().clone().with_clip_rect(area);
-        let sombra = epaint::Shadow { offset: [0, 5], blur: 24, spread: 0, color: Color32::from_black_alpha(if self.aj.claro { 38 } else { 110 }) };
         let d = &self.docs[i];
         for (n, r) in &mapa.pags {
             if !r.intersects(area) {
                 continue;
             }
-            p.add(sombra.as_shape(*r, 4));
             p.rect_filled(*r, 4.0, Color32::WHITE);
             let uv = Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0));
             match d.imagenes.get(n) {
@@ -455,7 +464,7 @@ impl App {
         let d = &self.docs[i];
         let c = match self.herr {
             Herramienta::Resaltar => col(COLORES[self.aj.color]).gamma_multiply(0.5),
-            _ => Color32::from_rgba_unmultiplied(74, 118, 150, 88),
+            _ => OSCURO.suave.gamma_multiply(0.42),
         };
         for (pag, v) in d.cajas_elegidas() {
             let af = d.afin(pag);
@@ -942,8 +951,7 @@ impl App {
         let (t, n) = (self.t, self.docs[i].paginas.len());
         let act = self.docs[i].pagina_actual(area.height());
         let r = Rect::from_center_size(pos2(area.center().x, area.bottom() - 30.0), vec2(150.0, 36.0));
-        ui.painter().add(epaint::Shadow { offset: [0, 4], blur: 16, spread: 0, color: Color32::from_black_alpha(70) }.as_shape(r, 18));
-        ui.painter().rect_filled(r, 18.0, t.panel);
+        ui.painter().rect(r, 18.0, t.panel, Stroke::new(1.0, t.borde), StrokeKind::Inside);
         ui.interact(r, Id::unique("pastilla"), Sense::click());
         let mut u = ui.new_child(UiBuilder::new().max_rect(r.shrink2(vec2(5.0, 4.0))).layout(Layout::left_to_right(Align::Center)));
         let mut ir = None;
@@ -976,14 +984,6 @@ impl App {
         if let Some(p) = ir {
             self.docs[i].ir_a(p, 0.0);
         }
-        // Mostrar u ocultar el panel derecho.
-        let r = Rect::from_min_size(pos2(area.right() - 54.0, area.top() + 10.0), Vec2::splat(34.0));
-        ui.painter().add(epaint::Shadow { offset: [0, 3], blur: 12, spread: 0, color: Color32::from_black_alpha(60) }.as_shape(r, 10));
-        ui.painter().rect_filled(r, 10.0, t.panel);
-        let mut u = ui.new_child(UiBuilder::new().max_rect(r));
-        if boton_icono(&mut u, &t, ico::SIDEBAR_SIMPLE, if self.panel_abierto { "Ocultar opciones" } else { "Mostrar opciones" }, 34.0, false).clicked() {
-            self.panel_abierto = !self.panel_abierto;
-        }
     }
 
     fn buscador(&mut self, ui: &mut Ui, i: usize, area: Rect) {
@@ -994,8 +994,7 @@ impl App {
         }
         let w = 420.0f32.min(area.width() - 130.0);
         let r = Rect::from_min_size(pos2(area.center().x - w / 2.0, area.top() + 12.0 - 60.0 * (1.0 - k)), vec2(w, 46.0));
-        ui.painter().add(epaint::Shadow { offset: [0, 5], blur: 20, spread: 0, color: Color32::from_black_alpha(80) }.as_shape(r, 14));
-        ui.painter().rect_filled(r, 14.0, t.panel);
+        ui.painter().rect(r, RADIO, t.panel, Stroke::new(1.0, t.borde), StrokeKind::Inside);
         ui.interact(r, Id::unique("buscador"), Sense::click());
         let turno = self.id();
         let d = &mut self.docs[i];
@@ -1059,6 +1058,6 @@ fn tenir(p: &Painter, d: &Documento, m: &Mapa, pag: usize, r: Rect, c: Color32) 
 /// Barra pequeña que aparece junto a la selección.
 pub fn flotante(ctx: &Context, t: &Tema, id: &str, p: Pos2, area: Rect, f: impl FnOnce(&mut Ui)) {
     Area::new(Id::unique(id)).order(Order::Foreground).pivot(Align2::CENTER_BOTTOM).fixed_pos(p).constrain_to(area.shrink(8.0)).show(ctx, |ui| {
-        Frame::new().fill(t.panel).corner_radius(12).inner_margin(4).shadow(epaint::Shadow { offset: [0, 4], blur: 16, spread: 0, color: Color32::from_black_alpha(90) }).show(ui, |ui| ui.horizontal(f));
+        Frame::new().fill(t.panel).corner_radius(12).inner_margin(4).stroke(Stroke::new(1.0, t.borde)).show(ui, |ui| ui.horizontal(f));
     });
 }

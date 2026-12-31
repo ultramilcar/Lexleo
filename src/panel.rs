@@ -6,7 +6,12 @@ use crate::sistema;
 use crate::tema::{ico, *};
 use eframe::egui::*;
 
-const PIE: f32 = 84.0;
+const PIE: f32 = 68.0;
+
+/// Lugar del botón fijo del pie, alineado con las tarjetas.
+fn pie(r: Rect) -> Rect {
+    Rect::from_min_max(pos2(r.left() + IZQ, r.bottom() - 58.0), pos2(r.right() - DER, r.bottom() - 12.0))
+}
 
 fn tamano(n: usize) -> String {
     let k = n as f32 / 1024.0;
@@ -14,24 +19,22 @@ fn tamano(n: usize) -> String {
 }
 
 pub fn encabezado(ui: &mut Ui, t: &Tema, titulo: &str) -> bool {
-    ui.add_space(14.0);
+    ui.add_space(8.0);
     let mut volver = false;
     ui.horizontal(|ui| {
-        ui.add_space(16.0);
-        volver = boton_icono(ui, t, ico::ARROW_LEFT, "Volver", 32.0, false).clicked();
-        ui.add_space(8.0);
-        ui.label(RichText::new(titulo).font(media(16.0)));
+        ui.add_space(IZQ);
+        volver = boton_icono(ui, t, ico::ARROW_LEFT, "Volver", 34.0, false).clicked();
+        ui.add_space(6.0);
+        ui.label(RichText::new(titulo).font(fuerte(18.0)));
     });
-    ui.add_space(14.0);
-    separador(ui, t);
+    ui.add_space(12.0);
     volver
 }
 
 impl App {
     pub fn panel(&mut self, ui: &mut Ui) {
-        let (t, r) = (self.t, ui.max_rect());
+        let r = ui.max_rect();
         let ctx = ui.ctx().clone();
-        ui.painter().rect_filled(r, 0.0, t.panel);
         // La vista nueva entra deslizándose desde el lado que corresponde.
         let v = (ctx.input(|i| i.time) - self.vista_previa.1) as f32 / 0.26;
         let k = if self.vista_previa.1 < 0.0 { 1.0 } else { suave(v) };
@@ -71,104 +74,120 @@ impl App {
         }
         let todo = ui.max_rect();
         self.cuerpo(ui, PIE, |s, ui| {
-            s.titulo(ui);
-            separador(ui, &t);
+            tarjeta(ui, &t, |ui| s.titulo(ui));
             s.fila_firma(ui);
-            separador(ui, &t);
-
-            // Tamaño de lectura.
-            ui.add_space(9.0);
-            renglon(ui, 36.0, |ui| {
-                ui.add_space(24.0);
-                ui.label(RichText::new("Tamaño").font(normal(13.5)));
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.add_space(18.0);
-                    if boton_icono(ui, &t, ico::PLUS, "Ampliar (Ctrl y +)", 32.0, false).clicked() {
-                        s.ampliar(1);
-                    }
-                    let z = s.doc().map_or(1.0, |d| d.zoom_dst);
-                    let id = Id::unique("porcentaje");
-                    let mut v = ui.data(|d| d.get_temp::<String>(id)).unwrap_or(format!("{:.0} %", z * 100.0));
-                    let q = ui.add(TextEdit::singleline(&mut v).font(media(13.0)).desired_width(52.0).align(Align2::CENTER_CENTER).frame(Frame::NONE).char_limit(6));
-                    if q.gained_focus() || q.changed() {
-                        ui.data_mut(|d| d.insert_temp(id, v.clone()));
-                    }
-                    if q.lost_focus() {
-                        ui.data_mut(|d| d.remove_temp::<String>(id));
-                        if let Ok(n) = v.trim().trim_end_matches('%').trim().parse::<f32>() {
-                            s.poner_zoom(n / 100.0);
-                        }
-                    }
-                    if boton_icono(ui, &t, ico::MINUS, "Reducir (Ctrl y -)", 32.0, false).clicked() {
-                        s.ampliar(-1);
+            tarjeta(ui, &t, |ui| {
+                ui.add_space(8.0);
+                s.fila_tamano(ui);
+                s.fila_modo(ui);
+                ui.add_space(8.0);
+            });
+            tarjeta(ui, &t, |ui| s.herramientas(ui));
+            let (n, listo) = s.doc().map_or((0, false), |d| (d.firmas.len(), d.analizado));
+            if n > 0 {
+                tarjeta(ui, &t, |ui| {
+                    if fila(ui, &t, "Firmas del documento", &if listo { n.to_string() } else { "…".into() }, ico::SEAL_CHECK).clicked() {
+                        s.ir_vista(&ctx, Vista::Firmas);
                     }
                 });
-            });
-            s.fila_modo(ui);
-            ui.add_space(9.0);
-            separador(ui, &t);
-            s.herramientas(ui);
-            separador(ui, &t);
-            if fila(ui, &t, "Buscar", "", ico::MAGNIFYING_GLASS).clicked()
+            }
+            // Acciones sueltas, en mosaico.
+            let r = ui.available_rect_before_wrap();
+            let (w, h) = ((r.width() - IZQ - DER - HUECO) / 2.0, 74.0);
+            let en = |c: f32, f: f32| Rect::from_min_size(r.min + vec2(IZQ + c * (w + HUECO), f * (h + HUECO)), vec2(w, h));
+            if mosaico(ui, &t, en(0.0, 0.0), ico::MAGNIFYING_GLASS, "Buscar", "").clicked()
                 && let Some(d) = s.doc_mut()
             {
                 d.busqueda.abierta = true;
                 d.busqueda.enfocar = true;
             }
-            let (n, listo) = s.doc().map_or((0, false), |d| (d.firmas.len(), d.analizado));
-            if (n > 0 || !listo) && fila(ui, &t, "Firmas del documento", &if listo { n.to_string() } else { "…".into() }, ico::SEAL_CHECK).clicked() {
-                s.ir_vista(&ctx, Vista::Firmas);
-            }
-            if fila(ui, &t, "Imprimir", "", ico::PRINTER).clicked() {
+            if mosaico(ui, &t, en(1.0, 0.0), ico::PRINTER, "Imprimir", "").clicked() {
                 s.imprimir(&ctx);
             }
-            if fila(ui, &t, "Mostrar en la carpeta", "", ico::FOLDER_OPEN).clicked()
+            if mosaico(ui, &t, en(0.0, 1.0), ico::FOLDER_OPEN, "Ver en carpeta", "").clicked()
                 && let Some(d) = s.doc()
             {
                 sistema::mostrar_en_carpeta(&d.ruta);
             }
-            s.fila_ajustes(ui);
+            s.mosaico_ajustes(ui, en(1.0, 1.0));
+            ui.advance_cursor_after_rect(Rect::from_min_max(r.min, pos2(r.right(), en(1.0, 1.0).bottom())));
         });
         self.pie_guardar(ui, Rect::from_min_max(pos2(todo.left(), todo.bottom() - PIE), todo.max));
     }
 
     fn principal_vacio(&mut self, ui: &mut Ui) {
         let t = self.t;
-        ui.add_space(26.0);
         let nombre = self.doc().map(|d| d.nombre());
-        titulo_seccion(ui, &t, if nombre.is_some() { "Documento" } else { "LexLeo" });
-        ui.add_space(4.0);
-        ui.horizontal(|ui| {
-            ui.add_space(24.0);
-            ui.add(Label::new(RichText::new(nombre.as_deref().unwrap_or("Sin documento")).font(ligera(22.0))).truncate());
+        tarjeta(ui, &t, |ui| {
+            ui.add_space(18.0);
+            ui.horizontal(|ui| {
+                ui.add_space(DENTRO);
+                ui.add(Label::new(RichText::new(nombre.as_deref().unwrap_or("Sin documento")).font(fuerte(20.0))).truncate());
+            });
+            ui.add_space(3.0);
+            ui.horizontal(|ui| {
+                ui.add_space(DENTRO);
+                ui.label(RichText::new(if nombre.is_some() { "abriendo" } else { "abre uno para empezar" }).font(elegante(14.5)).color(t.suave));
+            });
+            ui.add_space(18.0);
         });
-        ui.add_space(22.0);
-        separador(ui, &t);
         self.tarjeta_certificado(ui, false);
-        separador(ui, &t);
-        ui.add_space(9.0);
-        self.fila_modo(ui);
-        ui.add_space(9.0);
-        separador(ui, &t);
-        self.fila_ajustes(ui);
+        tarjeta(ui, &t, |ui| {
+            ui.add_space(8.0);
+            self.fila_modo(ui);
+            ui.add_space(8.0);
+        });
+        let r = ui.available_rect_before_wrap();
+        self.mosaico_ajustes(ui, Rect::from_min_size(r.min + vec2(IZQ, 0.0), vec2((r.width() - IZQ - DER - HUECO) / 2.0, 74.0)));
     }
 
-    fn fila_ajustes(&mut self, ui: &mut Ui) {
+    fn mosaico_ajustes(&mut self, ui: &mut Ui, r: Rect) {
         let hay = matches!(self.version, EstadoVersion::Hay(_));
-        if fila(ui, &self.t.clone(), "Ajustes", if hay { "Versión nueva" } else { "" }, ico::GEAR_SIX).clicked() {
+        if mosaico(ui, &self.t.clone(), r, ico::GEAR_SIX, "Ajustes", if hay { "versión nueva disponible" } else { "" }).clicked() {
             let c = ui.ctx().clone();
             self.ir_vista(&c, Vista::Ajustes);
             self.predeterminado = sistema::es_predeterminado();
         }
     }
 
+    /// Tamaño de lectura.
+    fn fila_tamano(&mut self, ui: &mut Ui) {
+        let t = self.t;
+        renglon(ui, 36.0, |ui| {
+            ui.add_space(DENTRO);
+            ui.label(RichText::new("Tamaño").font(normal(13.5)));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.add_space(DENTRO - 8.0);
+                if boton_icono(ui, &t, ico::PLUS, "Ampliar (Ctrl y +)", 32.0, false).clicked() {
+                    self.ampliar(1);
+                }
+                let z = self.doc().map_or(1.0, |d| d.zoom_dst);
+                let id = Id::unique("porcentaje");
+                let mut v = ui.data(|d| d.get_temp::<String>(id)).unwrap_or(format!("{:.0} %", z * 100.0));
+                let q = ui.add(TextEdit::singleline(&mut v).font(media(13.0)).desired_width(52.0).align(Align2::CENTER_CENTER).frame(Frame::NONE).char_limit(6));
+                if q.gained_focus() || q.changed() {
+                    ui.data_mut(|d| d.insert_temp(id, v.clone()));
+                }
+                if q.lost_focus() {
+                    ui.data_mut(|d| d.remove_temp::<String>(id));
+                    if let Ok(n) = v.trim().trim_end_matches('%').trim().parse::<f32>() {
+                        self.poner_zoom(n / 100.0);
+                    }
+                }
+                if boton_icono(ui, &t, ico::MINUS, "Reducir (Ctrl y -)", 32.0, false).clicked() {
+                    self.ampliar(-1);
+                }
+            });
+        });
+    }
+
     fn fila_modo(&mut self, ui: &mut Ui) {
         let t = self.t;
         renglon(ui, 36.0, |ui| {
-            ui.add_space(24.0);
+            ui.add_space(DENTRO);
             ui.label(RichText::new(if self.aj.claro { "Modo claro" } else { "Modo oscuro" }).font(normal(13.5)));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.add_space(18.0);
+                ui.add_space(DENTRO - 4.0);
                 // Sol y luna: el astro activo se desliza y gira al cambiar.
                 let (r, q) = ui.allocate_exact_size(vec2(68.0, 32.0), Sense::click());
                 let k = suave(ui.ctx().animate_bool_with_time(q.id.with("k"), self.aj.claro, 0.35));
@@ -194,15 +213,19 @@ impl App {
         let (id, nombre, n) = (d.id, d.nombre(), d.paginas.len());
         let estado = if d.con_cambios() { "Cambios sin guardar" } else if d.protegido { "Protegido, solo lectura" } else if d.firmado() { "Firmado" } else { "Documento" };
         let meta = format!("{n} {} · {}", if n == 1 { "página" } else { "páginas" }, tamano(d.datos.len()));
-        ui.add_space(24.0);
-        titulo_seccion(ui, &t, estado);
-        ui.add_space(5.0);
-        let w = ui.available_width() - 48.0;
+        ui.add_space(16.0);
+        ui.horizontal(|ui| {
+            ui.add_space(DENTRO);
+            ui.label(RichText::new(estado).font(media(11.5)).color(t.suave));
+        });
+        ui.add_space(4.0);
+        // A la derecha queda el lápiz para cambiar el nombre.
+        let w = ui.available_width() - DENTRO - 50.0;
         if let Some((rid, mut s, enfocar)) = self.renombrando.take().filter(|r| r.0 == id) {
             let mut listo = None;
             ui.horizontal(|ui| {
-                ui.add_space(16.0);
-                let q = ui.add(TextEdit::multiline(&mut s).font(ligera(21.0)).desired_rows(1).desired_width(w - 4.0).return_key(None).frame(Frame::new().fill(t.alto).corner_radius(9).inner_margin(Margin::symmetric(8, 6))));
+                ui.add_space(DENTRO - 8.0);
+                let q = ui.add(TextEdit::multiline(&mut s).font(fuerte(18.0)).desired_rows(1).desired_width(w + 32.0).return_key(None).frame(Frame::new().fill(t.alto).stroke(Stroke::new(1.0, t.borde)).corner_radius(10).inner_margin(Margin::symmetric(7, 5))));
                 s.retain(|c| c != '\n');
                 if enfocar {
                     q.request_focus();
@@ -220,8 +243,8 @@ impl App {
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.add_space(24.0);
-                ui.label(RichText::new("Enter para cambiar el nombre, Esc para dejarlo").font(normal(11.0)).color(t.suave));
+                ui.add_space(DENTRO);
+                ui.label(RichText::new("Enter para cambiarlo, Esc para dejarlo").font(normal(11.0)).color(t.suave));
             });
             match listo {
                 Some(true) => self.renombrar(&ctx, rid, &s),
@@ -229,28 +252,27 @@ impl App {
                 None => self.renombrando = Some((rid, s, false)),
             }
         } else {
-            let mut j = text::LayoutJob::simple(nombre.clone(), ligera(22.0), t.texto, w);
+            let mut j = text::LayoutJob::simple(nombre.clone(), fuerte(20.0), t.texto, w);
             j.wrap.max_rows = 4;
             j.wrap.break_anywhere = nombre.split_whitespace().any(|p| p.len() > 20);
             let g = ui.painter().layout_job(j);
             let (r, q) = ui.allocate_exact_size(vec2(ui.available_width(), g.size().y), Sense::click());
             let e = encima(ui, &q, 0.15);
-            ui.painter().rect_filled(Rect::from_min_size(r.min + vec2(14.0, -4.0), vec2(w + 20.0, g.size().y + 8.0)), 9.0, t.alto.gamma_multiply(e * 0.7));
-            ui.painter().galley(r.min + vec2(24.0, 0.0), g, t.texto);
+            ui.painter().galley(r.min + vec2(DENTRO, 0.0), g, t.texto);
+            let c = Rect::from_center_size(pos2(r.right() - DENTRO - 8.0, r.top() + 14.0), Vec2::splat(32.0));
+            ui.painter().rect_filled(c, 10.0, t.alto.gamma_multiply(e));
+            ui.painter().text(c.center(), Align2::CENTER_CENTER, ico::PENCIL_SIMPLE, icono(18.0), t.suave.lerp_to_gamma(t.texto, e));
             accesible(ui, &q, "Cambiar el nombre del archivo");
-            if q.on_hover_cursor(CursorIcon::Text).on_hover_ui(|ui| ayuda_flotante(ui, "Clic para cambiar el nombre (F2)")).clicked() {
+            if q.on_hover_cursor(CursorIcon::PointingHand).on_hover_ui(|ui| ayuda_flotante(ui, "Cambiar nombre (F2)")).clicked() {
                 self.empezar_renombrar();
             }
         }
-        ui.add_space(8.0);
+        ui.add_space(3.0);
         ui.horizontal(|ui| {
-            ui.add_space(24.0);
-            ui.label(RichText::new(meta).font(normal(12.0)).color(t.suave));
+            ui.add_space(DENTRO);
+            ui.label(RichText::new(meta).font(elegante(14.5)).color(t.suave));
         });
-        ui.add_space(8.0);
-        if fila(ui, &t, "Cambiar nombre", "", ico::PENCIL_SIMPLE).clicked() {
-            self.empezar_renombrar();
-        }
+        ui.add_space(16.0);
     }
 
     /// La acción más importante, siempre a la mano.
@@ -259,23 +281,22 @@ impl App {
         let ctx = ui.ctx().clone();
         let on = self.doc().is_some_and(|d| d.editable());
         let (nota, col) = self.situacion();
-        let (r, q) = ui.allocate_exact_size(vec2(ui.available_width(), 92.0), if on { Sense::click() } else { Sense::hover() });
-        let c = r.shrink2(vec2(16.0, 12.0));
+        let (r, q) = ui.allocate_exact_size(vec2(ui.available_width(), 96.0 + HUECO), if on { Sense::click() } else { Sense::hover() });
+        let c = Rect::from_min_max(r.min + vec2(IZQ, 0.0), r.max - vec2(DER, HUECO));
         let e = if on { encima(ui, &q, 0.2) } else { 0.0 };
         let p = ui.painter();
-        p.rect_filled(c, 14.0, if on { t.principal.lerp_to_gamma(t.suave, 0.18 * e) } else { t.alto });
+        p.rect_filled(c, RADIO, if on { t.principal.lerp_to_gamma(t.suave, 0.22 * e) } else { t.panel });
         let tx = if on { t.sobre_principal } else { t.suave };
-        p.text(c.left_top() + vec2(18.0, 24.0), Align2::LEFT_CENTER, "Firmar documento", media(15.0), tx);
+        p.text(c.left_bottom() + vec2(DENTRO, -41.0), Align2::LEFT_CENTER, "Firmar documento", fuerte(16.0), tx);
         // La rúbrica del icono se traza al pasar el cursor.
-        let g = pos2(c.right() - 32.0, c.center().y);
-        rubrica(p, g, 26.0, if e > 0.0 { e } else { 1.0 }, tx);
+        rubrica(p, c.right_top() + vec2(-35.0, 28.0), 28.0, if e > 0.0 { e } else { 1.0 }, tx);
         if self.doc().is_some_and(|d| d.protegido) {
-            p.text(c.left_top() + vec2(18.0, 46.0), Align2::LEFT_CENTER, "El documento está protegido", normal(11.5), tx);
+            p.text(c.left_bottom() + vec2(DENTRO, -20.0), Align2::LEFT_CENTER, "El documento está protegido", normal(11.5), tx);
         } else {
             let punto = if on { if self.aj.claro { OSCURO } else { CLARO } } else { t };
             let k = match col { 0 => punto.bien, 1 => punto.aviso, _ => punto.mal };
-            p.circle_filled(c.left_top() + vec2(21.0, 46.5), 3.5, k);
-            p.text(c.left_top() + vec2(31.0, 46.0), Align2::LEFT_CENTER, nota, normal(11.5), tx.gamma_multiply(0.85));
+            p.circle_filled(c.left_bottom() + vec2(DENTRO + 3.5, -19.5), 3.5, k);
+            p.text(c.left_bottom() + vec2(DENTRO + 13.0, -20.0), Align2::LEFT_CENTER, nota, normal(11.5), tx.gamma_multiply(0.85));
         }
         accesible(ui, &q, "Firmar documento");
         if on && q.on_hover_cursor(CursorIcon::PointingHand).clicked() {
@@ -303,10 +324,10 @@ impl App {
         let (des, reh) = self.doc().map_or((false, false), |d| (!d.hechas.is_empty(), !d.deshechas.is_empty()));
         ui.add_space(10.0);
         renglon(ui, 36.0, |ui| {
-            ui.add_space(24.0);
-            ui.label(RichText::new("Marcas").font(normal(13.5)));
+            ui.add_space(DENTRO);
+            ui.label(RichText::new("Marcas").font(fuerte(13.5)));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.add_space(18.0);
+                ui.add_space(DENTRO - 8.0);
                 if ui.add_enabled_ui(on && reh, |ui| boton_icono(ui, &t, ico::ARROW_CLOCKWISE, "Rehacer (Ctrl+Y)", 30.0, false).clicked()).inner {
                     self.deshacer(&ctx, true);
                 }
@@ -318,7 +339,7 @@ impl App {
         ui.add_space(6.0);
         ui.add_enabled_ui(on, |ui| {
             ui.horizontal(|ui| {
-                ui.add_space(18.0);
+                ui.add_space(DENTRO - 8.0);
                 for (h, ic, n) in [
                     (Herramienta::Resaltar, ico::HIGHLIGHTER, "Resaltar"),
                     (Herramienta::Subrayar, ico::TEXT_UNDERLINE, "Subrayar"),
@@ -328,7 +349,7 @@ impl App {
                     (Herramienta::Lapiz, ico::SCRIBBLE, "Trazo libre"),
                     (Herramienta::Texto, ico::TEXT_T, "Escribir texto"),
                 ] {
-                    if boton_icono(ui, &t, ic, n, 36.0, self.herr == h).clicked() {
+                    if boton_icono(ui, &t, ic, n, 35.0, self.herr == h).clicked() {
                         // Si ya hay texto seleccionado, se marca de inmediato.
                         let sel = self.doc().is_some_and(|d| !d.rango().is_empty());
                         if sel && matches!(h, Herramienta::Resaltar | Herramienta::Subrayar | Herramienta::Tachar) {
@@ -353,7 +374,7 @@ impl App {
             let mut u = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_size(r.min, vec2(r.width(), 44.0))).layout(Layout::left_to_right(Align::Center)));
             u.set_clip_rect(r.intersect(ui.clip_rect()));
             u.set_opacity(k);
-            u.add_space(24.0);
+            u.add_space(DENTRO);
             for (i, c) in COLORES.iter().enumerate() {
                 let (r, q) = u.allocate_exact_size(vec2(27.0, 30.0), Sense::click());
                 let a = suave(ctx.animate_bool_with_time(q.id.with("c"), self.aj.color == i, 0.18));
@@ -362,7 +383,7 @@ impl App {
                 u.painter().circle_filled(o, 7.5, c);
                 u.painter().circle_stroke(o, 7.5, Stroke::new(1.0, t.suave.gamma_multiply(0.6)));
                 u.painter().circle_stroke(o, 7.5 + 3.5 * a, Stroke::new(1.6 * a, t.texto));
-                accesible(&u, &q, ["Amarillo", "Verde", "Celeste", "Rosado", "Rojo", "Azul oscuro"][i]);
+                accesible(&u, &q, ["Amarillo", "Verde", "Celeste", "Rosado", "Rojo", "Casi negro"][i]);
                 if q.on_hover_cursor(CursorIcon::PointingHand).clicked() {
                     self.aj.color = i;
                 }
@@ -392,10 +413,8 @@ impl App {
         let ctx = ui.ctx().clone();
         let Some(d) = self.doc() else { return };
         let (cambios, edit, firmado) = (d.con_cambios(), d.estado == Estado::Listo && d.ocupado.is_none(), d.firmado());
-        ui.painter().rect_filled(r, 0.0, t.panel);
-        ui.painter().hline(r.x_range(), r.top(), Stroke::new(1.0, t.borde));
         let texto = if firmado && cambios { "Guardar como copia" } else if cambios { "Guardar" } else { "Guardado" };
-        let q = dividido(ui, &t, "guardar", Rect::from_center_size(r.center(), vec2(r.width() - 32.0, 44.0)), if cambios { ico::FLOPPY_DISK } else { ico::CHECK }, texto, cambios && edit, edit, cambios, self.menu_guardar);
+        let q = dividido(ui, &t, "guardar", pie(r), if cambios { ico::FLOPPY_DISK } else { ico::CHECK }, texto, cambios && edit, edit, cambios, self.menu_guardar);
         if q.0 {
             self.guardar(&ctx);
         }
@@ -411,13 +430,18 @@ impl App {
     pub fn tarjeta_certificado(&mut self, ui: &mut Ui, elegir: bool) {
         let t = self.t;
         let ctx = ui.ctx().clone();
+        tarjeta(ui, &t, |ui| self.datos_certificado(ui, elegir, &ctx));
+    }
+
+    fn datos_certificado(&mut self, ui: &mut Ui, elegir: bool, ctx: &Context) {
+        let t = self.t;
         ui.add_space(16.0);
         titulo_seccion(ui, &t, "Tu firma electrónica");
         ui.add_space(8.0);
         match self.certificado().cloned() {
             Some(c) => {
                 ui.horizontal_top(|ui| {
-                    ui.add_space(24.0);
+                    ui.add_space(DENTRO);
                     let (r, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
                     let ok = c.vigente();
                     let col = if ok { t.bien } else { t.mal };
@@ -438,7 +462,7 @@ impl App {
                     ui.add_space(10.0);
                     let act = c.huella.clone();
                     ui.horizontal(|ui| {
-                        ui.add_space(20.0);
+                        ui.add_space(DENTRO);
                         if boton(ui, &t, ico::USER_SWITCH, "Usar otro certificado", 0.0, false).clicked() {
                             let i = self.certs.iter().position(|x| x.huella == act).unwrap_or(0);
                             self.aj.certificado = Some(self.certs[(i + 1) % self.certs.len()].huella.clone());
@@ -460,7 +484,7 @@ impl App {
                 nota(ui, txt, t.texto);
                 ui.add_space(12.0);
                 ui.horizontal(|ui| {
-                    ui.add_space(20.0);
+                    ui.add_space(DENTRO);
                     if let Some(a) = abrir
                         && boton(ui, &t, "", "Abrir UKC", 0.0, true).clicked()
                     {
@@ -468,7 +492,7 @@ impl App {
                     }
                     ui.add_space(8.0);
                     if boton(ui, &t, ico::ARROWS_CLOCKWISE, "Volver a buscar", 0.0, false).clicked() {
-                        self.buscar_certificados(&ctx);
+                        self.buscar_certificados(ctx);
                     }
                 });
             }
@@ -496,35 +520,35 @@ impl App {
         let listo = puesta && !ocupado && self.certificado().is_some_and(|c| c.vigente());
         self.cuerpo(ui, PIE, |s, ui| {
             s.tarjeta_certificado(ui, true);
-            separador(ui, &t);
-            ui.add_space(16.0);
-            titulo_seccion(ui, &t, "Apariencia");
-            ui.add_space(8.0);
-            s.plantillas(ui);
-            ui.add_space(12.0);
-            // Vista de la firma tal como quedará.
-            if s.colocando.as_ref().is_none_or(|c| c.puesta.is_none()) {
-                let p = &s.aj.plantillas[s.aj.plantilla];
-                let (w, h) = (p.ancho, p.alto);
-                s.pedir_muestra(w, h, 2.4 * ctx.pixels_per_point());
-            }
-            let rel = s.muestra.as_ref().map_or(0.34, |m| m.resolution_vec2().y / m.resolution_vec2().x);
-            let w = ui.available_width() - 40.0;
-            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), (w - 20.0) * rel + 20.0), Sense::hover());
-            let c = Rect::from_center_size(r.center(), vec2(w, r.height()));
-            ui.painter().rect_filled(c, 12.0, Color32::from_gray(0xEF));
-            s.pintar_muestra(ui.painter(), c.shrink(10.0), 1.0);
-            let p = &s.aj.plantillas[s.aj.plantilla];
-            if p.rubrica.is_none() && p.sello.is_none() {
+            tarjeta(ui, &t, |ui| {
+                ui.add_space(16.0);
+                titulo_seccion(ui, &t, "Apariencia");
+                ui.add_space(10.0);
+                s.plantillas(ui);
                 ui.add_space(12.0);
-                nota(ui, "Todavía no has puesto tu rúbrica ni tu sello. Agrégalos en “Editar apariencia”.", t.aviso);
-            }
-            ui.add_space(12.0);
-            if fila(ui, &t, "Editar apariencia", "", ico::SLIDERS_HORIZONTAL).clicked() {
-                s.ir_vista(&ctx, Vista::Plantilla);
-            }
-            separador(ui, &t);
-            ui.add_space(14.0);
+                // Vista de la firma tal como quedará.
+                if s.colocando.as_ref().is_none_or(|c| c.puesta.is_none()) {
+                    let p = &s.aj.plantillas[s.aj.plantilla];
+                    let (w, h) = (p.ancho, p.alto);
+                    s.pedir_muestra(w, h, 2.4 * ctx.pixels_per_point());
+                }
+                let rel = s.muestra.as_ref().map_or(0.34, |m| m.resolution_vec2().y / m.resolution_vec2().x);
+                let w = ui.available_width() - 2.0 * DENTRO;
+                let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), (w - 20.0) * rel + 20.0), Sense::hover());
+                let c = Rect::from_center_size(r.center(), vec2(w, r.height()));
+                ui.painter().rect(c, 10.0, OSCURO.texto, Stroke::new(1.0, t.borde), StrokeKind::Outside);
+                s.pintar_muestra(ui.painter(), c.shrink(10.0), 1.0);
+                let p = &s.aj.plantillas[s.aj.plantilla];
+                if p.rubrica.is_none() && p.sello.is_none() {
+                    ui.add_space(12.0);
+                    nota(ui, "Todavía no has puesto tu rúbrica ni tu sello. Agrégalos en “Editar apariencia”.", t.aviso);
+                }
+                ui.add_space(8.0);
+                if fila(ui, &t, "Editar apariencia", "", ico::SLIDERS_HORIZONTAL).clicked() {
+                    s.ir_vista(&ctx, Vista::Plantilla);
+                }
+                ui.add_space(4.0);
+            });
             let paso = if ocupado {
                 "UKC te pedirá tu contraseña en su propia ventana. LexLeo no la ve ni la guarda."
             } else if puesta {
@@ -532,6 +556,7 @@ impl App {
             } else {
                 "Haz clic en la página donde va tu firma, o arrastra para dibujar el recuadro."
             };
+            ui.add_space(4.0);
             nota(ui, paso, t.suave);
             if s.doc().is_some_and(|d| d.con_cambios()) {
                 ui.add_space(8.0);
@@ -539,9 +564,7 @@ impl App {
             }
         });
         let r = Rect::from_min_max(pos2(todo.left(), todo.bottom() - PIE), todo.max);
-        ui.painter().rect_filled(r, 0.0, t.panel);
-        ui.painter().hline(r.x_range(), r.top(), Stroke::new(1.0, t.borde));
-        let q = dividido(ui, &t, "firmar", Rect::from_center_size(r.center(), vec2(r.width() - 32.0, 44.0)), ico::SIGNATURE, "Firmar y guardar", listo, listo, listo, self.menu_firmar);
+        let q = dividido(ui, &t, "firmar", pie(r), ico::SIGNATURE, "Firmar y guardar", listo, listo, listo, self.menu_firmar);
         if q.0 {
             self.firmar(&ctx, false);
         }
@@ -556,8 +579,8 @@ impl App {
     pub fn plantillas(&mut self, ui: &mut Ui) {
         let t = self.t;
         ui.horizontal(|ui| {
-            ui.add_space(20.0);
-            let w = ui.available_width() - 20.0;
+            ui.add_space(DENTRO);
+            let w = ui.available_width() - DENTRO;
             ui.allocate_ui_with_layout(vec2(w, 0.0), Layout::left_to_right(Align::Center).with_main_wrap(true), |ui| {
                 ui.set_width(w);
                 ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
@@ -606,54 +629,58 @@ impl App {
                     Some(true) if !f.del_bcr => (ico::SEAL_CHECK, t.aviso, "Firma íntegra, de otro emisor"),
                     Some(true) => (ico::SEAL_CHECK, t.bien, "Firma válida"),
                 };
-                ui.add_space(18.0);
-                ui.horizontal_top(|ui| {
-                    ui.add_space(24.0);
-                    let (r, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
-                    ui.painter().circle_filled(r.center(), 17.0, col.gamma_multiply(0.16));
-                    ui.painter().text(r.center(), Align2::CENTER_CENTER, ic, icono(20.0), col);
-                    ui.add_space(12.0);
-                    let w = ui.available_width() - 20.0;
-                    ui.allocate_ui_with_layout(vec2(w, 0.0), Layout::top_down(Align::Min), |ui| {
-                        ui.set_width(w);
-                        ui.spacing_mut().item_spacing.y = 3.0;
-                        ui.add(Label::new(RichText::new(&f.nombre).font(media(13.0))).wrap());
-                        ui.add(Label::new(RichText::new(est).font(normal(12.0)).color(col)).wrap());
-                        ui.add_space(4.0);
-                        let mut d = vec![];
-                        if !f.titulo.is_empty() {
-                            d.push(f.titulo.clone());
-                        }
-                        if let Some(c) = &f.cuando {
-                            d.push(format!("Firmado el {c}"));
-                        }
-                        d.push(if f.del_bcr { "Emitido por el Banco Central de Reserva".into() } else if f.emisor.is_empty() { "Emisor desconocido".into() } else { format!("Emisor: {}", f.emisor) });
-                        match f.vigente {
-                            Some(true) => d.push("Certificado vigente en la fecha de la firma".into()),
-                            Some(false) => d.push("Certificado fuera de vigencia en la fecha de la firma".into()),
-                            None => {}
-                        }
-                        d.push(if f.con_sello_de_tiempo { "Con sello de tiempo".into() } else { "La hora proviene de la computadora del firmante".into() });
-                        for l in d {
-                            ui.add(Label::new(RichText::new(l).font(normal(11.5)).color(t.suave)).wrap());
-                        }
+                tarjeta(ui, &t, |ui| {
+                    ui.add_space(18.0);
+                    ui.horizontal_top(|ui| {
+                        ui.add_space(DENTRO);
+                        let (r, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
+                        ui.painter().circle_filled(r.center(), 17.0, col.gamma_multiply(0.16));
+                        ui.painter().text(r.center(), Align2::CENTER_CENTER, ic, icono(20.0), col);
+                        ui.add_space(12.0);
+                        let w = ui.available_width() - 20.0;
+                        ui.allocate_ui_with_layout(vec2(w, 0.0), Layout::top_down(Align::Min), |ui| {
+                            ui.set_width(w);
+                            ui.spacing_mut().item_spacing.y = 3.0;
+                            ui.add(Label::new(RichText::new(&f.nombre).font(media(13.0))).wrap());
+                            ui.add(Label::new(RichText::new(est).font(normal(12.0)).color(col)).wrap());
+                            ui.add_space(4.0);
+                            let mut d = vec![];
+                            if !f.titulo.is_empty() {
+                                d.push(f.titulo.clone());
+                            }
+                            if let Some(c) = &f.cuando {
+                                d.push(format!("Firmado el {c}"));
+                            }
+                            d.push(if f.del_bcr { "Emitido por el Banco Central de Reserva".into() } else if f.emisor.is_empty() { "Emisor desconocido".into() } else { format!("Emisor: {}", f.emisor) });
+                            match f.vigente {
+                                Some(true) => d.push("Certificado vigente en la fecha de la firma".into()),
+                                Some(false) => d.push("Certificado fuera de vigencia en la fecha de la firma".into()),
+                                None => {}
+                            }
+                            d.push(if f.con_sello_de_tiempo { "Con sello de tiempo".into() } else { "La hora proviene de la computadora del firmante".into() });
+                            for l in d {
+                                ui.add(Label::new(RichText::new(l).font(normal(11.5)).color(t.suave)).wrap());
+                            }
+                        });
                     });
+                    ui.add_space(12.0);
+                    if let Some(p) = f.pag
+                        && fila(ui, &t, "Ir a la firma", &format!("Página {}", p + 1), ico::ARROW_RIGHT).clicked()
+                    {
+                        ir = Some(p);
+                    }
+                    ui.add_space(4.0);
                 });
-                ui.add_space(12.0);
-                if let Some(p) = f.pag
-                    && fila(ui, &t, "Ir a la firma", &format!("Página {}", p + 1), ico::ARROW_RIGHT).clicked()
-                {
-                    ir = Some(p);
-                }
-                separador(ui, &t);
             }
             if !firmas.is_empty() {
-                ui.add_space(14.0);
+                ui.add_space(4.0);
                 nota(ui, "LexLeo comprueba que el contenido no haya cambiado y quién emitió el certificado. No consulta si el certificado fue revocado; para eso está el validador del BCR.", t.suave);
-                ui.add_space(6.0);
-                if fila(ui, &t, "Abrir validador del BCR", "", ico::ARROW_SQUARE_OUT).clicked() {
-                    sistema::abrir("https://e.bcr.gob.sv:8443/es");
-                }
+                ui.add_space(12.0);
+                tarjeta(ui, &t, |ui| {
+                    if fila(ui, &t, "Abrir validador del BCR", "", ico::ARROW_SQUARE_OUT).clicked() {
+                        sistema::abrir("https://e.bcr.gob.sv:8443/es");
+                    }
+                });
             }
         });
         if let Some(p) = ir
@@ -671,124 +698,127 @@ impl App {
             return self.ir_vista(&ctx, Vista::Principal);
         }
         self.cuerpo(ui, 0.0, |s, ui| {
-            // Versión.
-            ui.add_space(16.0);
-            titulo_seccion(ui, &t, "Actualizaciones");
-            ui.add_space(8.0);
-            let mut accion = 0;
-            let (txt, bot) = match &s.version {
-                EstadoVersion::Nada => (format!("Versión instalada: {VERSION}"), Some((ico::ARROWS_CLOCKWISE, "Revisar actualizaciones", false))),
-                EstadoVersion::Buscando => ("Revisando…".into(), None),
-                EstadoVersion::AlDia => (format!("Tienes la versión más reciente: {VERSION}"), Some((ico::ARROWS_CLOCKWISE, "Revisar de nuevo", false))),
-                EstadoVersion::Hay(n) => (format!("Versión {} disponible. Tienes la {VERSION}.", n.version), Some((ico::DOWNLOAD_SIMPLE, "Actualizar ahora", true))),
-                EstadoVersion::Bajando(n) => (format!("Descargando la versión {}… LexLeo se cerrará y volverá a abrirse solo.", n.version), None),
-                EstadoVersion::Error(e) => (e.clone(), Some((ico::ARROWS_CLOCKWISE, "Intentar de nuevo", false))),
-            };
-            nota(ui, &txt, t.texto);
-            if let EstadoVersion::Hay(n) = &s.version
-                && !n.notas.trim().is_empty()
-            {
-                ui.add_space(6.0);
-                nota(ui, n.notas.trim(), t.suave);
-            }
-            ui.add_space(10.0);
-            match bot {
-                Some((ic, tx, lleno)) => {
+            tarjeta(ui, &t, |ui| {
+                // Versión.
+                ui.add_space(16.0);
+                titulo_seccion(ui, &t, "Actualizaciones");
+                ui.add_space(8.0);
+                let mut accion = 0;
+                let (txt, bot) = match &s.version {
+                    EstadoVersion::Nada => (format!("Versión instalada: {VERSION}"), Some((ico::ARROWS_CLOCKWISE, "Revisar actualizaciones", false))),
+                    EstadoVersion::Buscando => ("Revisando…".into(), None),
+                    EstadoVersion::AlDia => (format!("Tienes la versión más reciente: {VERSION}"), Some((ico::ARROWS_CLOCKWISE, "Revisar de nuevo", false))),
+                    EstadoVersion::Hay(n) => (format!("Versión {} disponible. Tienes la {VERSION}.", n.version), Some((ico::DOWNLOAD_SIMPLE, "Actualizar ahora", true))),
+                    EstadoVersion::Bajando(n) => (format!("Descargando la versión {}… LexLeo se cerrará y volverá a abrirse solo.", n.version), None),
+                    EstadoVersion::Error(e) => (e.clone(), Some((ico::ARROWS_CLOCKWISE, "Intentar de nuevo", false))),
+                };
+                nota(ui, &txt, t.texto);
+                if let EstadoVersion::Hay(n) = &s.version
+                    && !n.notas.trim().is_empty()
+                {
+                    ui.add_space(6.0);
+                    nota(ui, n.notas.trim(), t.suave);
+                }
+                ui.add_space(10.0);
+                match bot {
+                    Some((ic, tx, lleno)) => {
+                        ui.horizontal(|ui| {
+                            ui.add_space(DENTRO);
+                            if boton(ui, &t, ic, tx, 0.0, lleno).clicked() {
+                                accion = if lleno { 2 } else { 1 };
+                            }
+                        });
+                    }
+                    None => {
+                        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::hover());
+                        girando(ui, r.left_center() + vec2(36.0, 0.0), 10.0, t.suave);
+                    }
+                }
+                match accion {
+                    1 => s.revisar_version(&ctx, true),
+                    2 => s.instalar_version(&ctx),
+                    _ => {}
+                }
+                ui.add_space(14.0);
+                fila_interruptor(ui, &t, "Revisar al abrir LexLeo", "", &mut s.aj.buscar_versiones);
+                ui.add_space(16.0);
+            });
+            tarjeta(ui, &t, |ui| {
+                // Lector predeterminado.
+                ui.add_space(16.0);
+                titulo_seccion(ui, &t, "Lector predeterminado");
+                ui.add_space(8.0);
+                if s.predeterminado {
+                    nota(ui, "LexLeo abre tus PDF.", t.texto);
+                } else {
+                    nota(ui, "Windows pide que lo confirmes tú: en la ventana que se abre, elige LexLeo para .pdf.", t.texto);
+                    ui.add_space(10.0);
                     ui.horizontal(|ui| {
-                        ui.add_space(20.0);
-                        if boton(ui, &t, ic, tx, 0.0, lleno).clicked() {
-                            accion = if lleno { 2 } else { 1 };
+                        ui.add_space(DENTRO);
+                        if boton(ui, &t, "", "Usar LexLeo para los PDF", 0.0, true).clicked() {
+                            sistema::elegir_predeterminado();
                         }
                     });
                 }
-                None => {
-                    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::hover());
-                    girando(ui, r.left_center() + vec2(36.0, 0.0), 10.0, t.suave);
+                ui.add_space(16.0);
+            });
+            tarjeta(ui, &t, |ui| {
+                // Previsualización.
+                ui.add_space(16.0);
+                titulo_seccion(ui, &t, "Previsualización");
+                ui.add_space(8.0);
+                if fila_interruptor(ui, &t, "Al dejar el cursor sobre un PDF", "En carpetas y en el escritorio. Con la rueda del ratón pasas de página.", &mut s.aj.previa) {
+                    s.aj.guardar();
+                    sistema::configurar_previa(s.aj.previa);
                 }
-            }
-            match accion {
-                1 => s.revisar_version(&ctx, true),
-                2 => s.instalar_version(&ctx),
-                _ => {}
-            }
-            ui.add_space(14.0);
-            fila_interruptor(ui, &t, "Revisar al abrir LexLeo", "", &mut s.aj.buscar_versiones);
-            ui.add_space(16.0);
-            separador(ui, &t);
-
-            // Lector predeterminado.
-            ui.add_space(16.0);
-            titulo_seccion(ui, &t, "Lector predeterminado");
-            ui.add_space(8.0);
-            if s.predeterminado {
-                nota(ui, "LexLeo abre tus PDF.", t.texto);
-            } else {
-                nota(ui, "Windows pide que lo confirmes tú: en la ventana que se abre, elige LexLeo para .pdf.", t.texto);
-                ui.add_space(10.0);
-                ui.horizontal(|ui| {
-                    ui.add_space(20.0);
-                    if boton(ui, &t, "", "Usar LexLeo para los PDF", 0.0, true).clicked() {
-                        sistema::elegir_predeterminado();
-                    }
-                });
-            }
-            ui.add_space(16.0);
-            separador(ui, &t);
-
-            // Previsualización.
-            ui.add_space(16.0);
-            titulo_seccion(ui, &t, "Previsualización");
-            ui.add_space(8.0);
-            if fila_interruptor(ui, &t, "Al dejar el cursor sobre un PDF", "En carpetas y en el escritorio. Con la rueda del ratón pasas de página.", &mut s.aj.previa) {
-                s.aj.guardar();
-                sistema::configurar_previa(s.aj.previa);
-            }
-            if s.aj.previa {
-                ui.add_space(12.0);
+                if s.aj.previa {
+                    ui.add_space(12.0);
+                    renglon(ui, 36.0, |ui| {
+                        ui.add_space(DENTRO);
+                        ui.label(RichText::new("Tiempo de espera").font(normal(13.5)));
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            ui.add_space(DENTRO - 8.0);
+                            if boton_icono(ui, &t, ico::PLUS, "Más tiempo", 30.0, false).clicked() {
+                                s.aj.espera_ms = (s.aj.espera_ms + 100).min(3000);
+                            }
+                            let (r, _) = ui.allocate_exact_size(vec2(50.0, 30.0), Sense::hover());
+                            ui.painter().text(r.center(), Align2::CENTER_CENTER, format!("{:.1} s", s.aj.espera_ms as f32 / 1000.0).replace('.', ","), media(13.0), t.texto);
+                            if boton_icono(ui, &t, ico::MINUS, "Menos tiempo", 30.0, false).clicked() {
+                                s.aj.espera_ms = s.aj.espera_ms.saturating_sub(100).max(300);
+                            }
+                        });
+                    });
+                }
+                ui.add_space(16.0);
+            });
+            tarjeta(ui, &t, |ui| {
+                // Lectura.
+                ui.add_space(16.0);
+                titulo_seccion(ui, &t, "Lectura");
+                ui.add_space(4.0);
                 renglon(ui, 36.0, |ui| {
-                    ui.add_space(24.0);
-                    ui.label(RichText::new("Tiempo de espera").font(normal(13.5)));
+                    ui.add_space(DENTRO);
+                    ui.label(RichText::new("Tamaño al abrir").font(normal(13.5)));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.add_space(18.0);
-                        if boton_icono(ui, &t, ico::PLUS, "Más tiempo", 30.0, false).clicked() {
-                            s.aj.espera_ms = (s.aj.espera_ms + 100).min(3000);
+                        ui.add_space(DENTRO - 8.0);
+                        if boton_icono(ui, &t, ico::PLUS, "Más grande", 30.0, false).clicked() {
+                            s.aj.zoom = ((s.aj.zoom * 10.0).round() / 10.0 + 0.1).min(2.0);
                         }
                         let (r, _) = ui.allocate_exact_size(vec2(50.0, 30.0), Sense::hover());
-                        ui.painter().text(r.center(), Align2::CENTER_CENTER, format!("{:.1} s", s.aj.espera_ms as f32 / 1000.0).replace('.', ","), media(13.0), t.texto);
-                        if boton_icono(ui, &t, ico::MINUS, "Menos tiempo", 30.0, false).clicked() {
-                            s.aj.espera_ms = s.aj.espera_ms.saturating_sub(100).max(300);
+                        ui.painter().text(r.center(), Align2::CENTER_CENTER, format!("{:.0} %", s.aj.zoom * 100.0), media(13.0), t.texto);
+                        if boton_icono(ui, &t, ico::MINUS, "Más pequeño", 30.0, false).clicked() {
+                            s.aj.zoom = ((s.aj.zoom * 10.0).round() / 10.0 - 0.1).max(0.5);
                         }
                     });
                 });
-            }
-            ui.add_space(16.0);
-            separador(ui, &t);
-
-            // Lectura.
-            ui.add_space(16.0);
-            titulo_seccion(ui, &t, "Lectura");
-            ui.add_space(4.0);
-            renglon(ui, 36.0, |ui| {
-                ui.add_space(24.0);
-                ui.label(RichText::new("Tamaño al abrir").font(normal(13.5)));
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.add_space(18.0);
-                    if boton_icono(ui, &t, ico::PLUS, "Más grande", 30.0, false).clicked() {
-                        s.aj.zoom = ((s.aj.zoom * 10.0).round() / 10.0 + 0.1).min(2.0);
-                    }
-                    let (r, _) = ui.allocate_exact_size(vec2(50.0, 30.0), Sense::hover());
-                    ui.painter().text(r.center(), Align2::CENTER_CENTER, format!("{:.0} %", s.aj.zoom * 100.0), media(13.0), t.texto);
-                    if boton_icono(ui, &t, ico::MINUS, "Más pequeño", 30.0, false).clicked() {
-                        s.aj.zoom = ((s.aj.zoom * 10.0).round() / 10.0 - 0.1).max(0.5);
-                    }
-                });
+                ui.add_space(12.0);
             });
-            ui.add_space(12.0);
-            separador(ui, &t);
             s.tarjeta_certificado(ui, true);
-            if fila(ui, &t, "Editar apariencia de la firma", "", ico::SLIDERS_HORIZONTAL).clicked() {
-                s.ir_vista(&ctx, Vista::Plantilla);
-            }
+            tarjeta(ui, &t, |ui| {
+                if fila(ui, &t, "Editar apariencia de la firma", "", ico::SLIDERS_HORIZONTAL).clicked() {
+                    s.ir_vista(&ctx, Vista::Plantilla);
+                }
+            });
         });
     }
 }
@@ -839,11 +869,11 @@ fn menu_sobre(ctx: &Context, t: &Tema, id: &str, abierto: &mut bool, pie: Rect, 
         return false;
     }
     let mut ok = false;
-    let w = pie.width() - 32.0;
-    let r = Area::new(Id::unique(id)).order(Order::Foreground).pivot(Align2::RIGHT_BOTTOM).fixed_pos(pos2(pie.right() - 16.0, pie.top() + 12.0 - 4.0 + 8.0 * (1.0 - k))).show(ctx, |ui| {
+    let w = pie.width() - IZQ - DER;
+    let r = Area::new(Id::unique(id)).order(Order::Foreground).pivot(Align2::RIGHT_BOTTOM).fixed_pos(pos2(pie.right() - DER, pie.top() + 4.0 + 8.0 * (1.0 - k))).show(ctx, |ui| {
         ui.set_opacity(k);
-        Frame::new().fill(t.alto).corner_radius(12).inner_margin(5).shadow(epaint::Shadow { offset: [0, 6], blur: 20, spread: 0, color: Color32::from_black_alpha(90) }).show(ui, |ui| {
-            let (r, q) = ui.allocate_exact_size(vec2(w - 10.0, 42.0), Sense::click());
+        Frame::new().fill(t.alto).corner_radius(12).inner_margin(5).stroke(Stroke::new(1.0, t.borde)).show(ui, |ui| {
+            let (r, q) = ui.allocate_exact_size(vec2(w - 12.0, 42.0), Sense::click());
             let e = encima(ui, &q, 0.14);
             ui.painter().rect_filled(r, 9.0, t.suave.gamma_multiply(0.25 * e));
             ui.painter().text(r.left_center() + vec2(22.0, 0.0), Align2::CENTER_CENTER, ic, icono(18.0), t.texto);

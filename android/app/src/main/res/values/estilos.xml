@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="fondo">#06141B</color>
-    <color name="icono_fondo">#11212D</color>
+    <color name="fondo">#0B0C0E</color>
+    <color name="icono_fondo">#16181C</color>
     <style name="Base" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/fondo</item>
         <item name="android:colorBackground">@color/fondo</item>

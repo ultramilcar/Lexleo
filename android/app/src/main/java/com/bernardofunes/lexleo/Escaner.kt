@@ -37,7 +37,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
@@ -229,19 +228,19 @@ fun Camara(app: App) {
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp), Alignment.Center) {
                 if (!permiso || sinCamara) SinCamara(negado, sinCamara, { pedir.launch(Manifest.permission.CAMERA) }) {
                     act?.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
-                } else Box(Modifier.aspectRatio(3f / 4f).clip(RoundedCornerShape(26.dp)).background(Color.Black)) {
+                } else Box(Modifier.aspectRatio(3f / 4f).clip(RoundedCornerShape(RADIO)).background(Color.Black)) {
                     AndroidView({ visor }, Modifier.fillMaxSize())
                     Recuadro(vivo)
                     if (destello.value > 0f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = destello.value)))
-                    Box(Modifier.align(Alignment.BottomCenter).padding(14.dp).clip(CircleShape).background(Color(0xCC06141B)).padding(horizontal = 16.dp, vertical = 8.dp)) { Texto(vivo.pista, tam = 12.5.sp, color = Color(0xFFEFEFEF)) }
+                    Box(Modifier.align(Alignment.BottomCenter).padding(14.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xCC0B0C0E)).padding(horizontal = 16.dp, vertical = 8.dp)) { Texto(vivo.pista, tam = 12.5.sp, color = Color(0xFFECEDEF)) }
                 }
             }
             Row(Modifier.fillMaxWidth().height(126.dp).padding(horizontal = 26.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Box(Modifier.size(60.dp).tocable("Elegir de la galería", forma = RoundedCornerShape(18.dp)) { galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.background(T.panel), Alignment.Center) { Icono(Ic.IMAGES, 26.dp) }
+                Box(Modifier.size(60.dp).tocable("Elegir de la galería", forma = RoundedCornerShape(RADIO)) { galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.background(T.panel), Alignment.Center) { Icono(Ic.IMAGES, 26.dp) }
                 Obturador(vivo.avance, vivo.ocupada, permiso && camara != null) { tomar(true) }
                 Box(Modifier.size(60.dp), Alignment.Center) {
                     val u = hojas.lastOrNull()
-                    if (u != null) Box(Modifier.size(60.dp).tocable("Revisar ${hojas.size} ${if (hojas.size == 1) "página" else "páginas"}", forma = RoundedCornerShape(18.dp)) { app.atras(); app.ir(Pantalla.Revisar) }) {
+                    if (u != null) Box(Modifier.size(60.dp).tocable("Revisar ${hojas.size} ${if (hojas.size == 1) "página" else "páginas"}", forma = RoundedCornerShape(RADIO)) { app.atras(); app.ir(Pantalla.Revisar) }) {
                         Miniatura(app, u, Modifier.size(52.dp).align(Alignment.BottomStart).clip(RoundedCornerShape(15.dp)))
                         Box(Modifier.align(Alignment.TopEnd).defaultMinSize(24.dp, 24.dp).clip(CircleShape).background(T.principal).padding(horizontal = 6.dp), Alignment.Center) {
                             AnimatedContent(hojas.size, label = "n") { Texto("$it", tam = 12.sp, color = T.sobrePrincipal, peso = FontWeight.SemiBold) }
@@ -268,7 +267,7 @@ private fun Recuadro(v: Vivo) {
     var ultimo by remember { mutableStateOf(q) }
     if (q != null) ultimo = q
     val firme = v.avance > 0f
-    val col by animateColorAsState(if (firme) Color(0xFF8FC1A9) else Color(0xFFEFEFEF), tween(200), label = "tono")
+    val col by animateColorAsState(if (firme) Color(0xFF8FC1A9) else Color(0xFFECEDEF), tween(200), label = "tono")
     Canvas(Modifier.fillMaxSize()) {
         val a = ultimo ?: return@Canvas
         if (visible <= 0f) return@Canvas
@@ -290,7 +289,7 @@ private fun Obturador(avance: Float, ocupada: Boolean, activo: Boolean, alTocar:
         Canvas(Modifier.fillMaxSize().padding(4.dp)) {
             drawCircle(p.alto, style = Stroke(4.dp.toPx()))
             drawArc(Color(0xFF8FC1A9), -90f, 360f * a, false, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
-            drawCircle(Color(0xFFEFEFEF), size.minDimension / 2 * .8f * e)
+            drawCircle(Color(0xFFECEDEF), size.minDimension / 2 * .8f * e)
         }
     }
 }
@@ -335,18 +334,18 @@ fun Revisar(app: App) {
         Row(Modifier.fillMaxWidth().height(58.dp).padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             BotonIcono(Ic.ARROW_LEFT, "Volver") { salir() }
             Column(Modifier.weight(1f).padding(start = 6.dp)) {
-                Texto("Página ${pag.currentPage + 1} de ${e.paginas.size}", tam = 14.5.sp, peso = FontWeight.Medium)
+                Texto("Página ${pag.currentPage + 1} de ${e.paginas.size}", tam = 16.sp, peso = FontWeight.SemiBold)
                 Texto(if (e.ocupado) "Mejorando…" else "El PDF pesará ${peso(e.peso + 900L * e.paginas.size)}", tam = 11.5.sp, color = T.suave)
             }
-            Box(Modifier.tocable("Guardar PDF", !e.ocupado && !e.guardando, CircleShape) { hoja = "guardar" }.background(T.principal).padding(horizontal = 18.dp, vertical = 10.dp)) { Texto(if (e.guardando) "Guardando…" else "Guardar PDF", tam = 13.5.sp, color = T.sobrePrincipal, peso = FontWeight.Medium) }
+            Box(Modifier.tocable("Guardar PDF", !e.ocupado && !e.guardando, RoundedCornerShape(12.dp)) { hoja = "guardar" }.background(T.principal).padding(horizontal = 18.dp, vertical = 10.dp)) { Texto(if (e.guardando) "Guardando…" else "Guardar PDF", tam = 13.5.sp, color = T.sobrePrincipal, peso = FontWeight.Medium) }
         }
         HorizontalPager(pag, Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 30.dp), pageSpacing = 16.dp, key = { e.paginas.getOrNull(it)?.id ?: it.toLong() }) { i ->
             val x = e.paginas.getOrNull(i) ?: return@HorizontalPager
             val m = vistaDe(app, x, 1500)
             Box(Modifier.fillMaxSize().padding(vertical = 10.dp), Alignment.Center) {
-                Box(Modifier.aspectRatio((x.ancho / x.alto).coerceIn(.3f, 3f), matchHeightConstraintsFirst = x.alto > x.ancho).shadow(10.dp, RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)).background(Color.White), Alignment.Center) {
+                Box(Modifier.aspectRatio((x.ancho / x.alto).coerceIn(.3f, 3f), matchHeightConstraintsFirst = x.alto > x.ancho).clip(RoundedCornerShape(10.dp)).background(Color.White), Alignment.Center) {
                     Crossfade(m, label = "pagina") { b -> if (b != null) Image(b.asImageBitmap(), "Página ${i + 1}", Modifier.fillMaxSize(), contentScale = ContentScale.Fit) else Box(Modifier.fillMaxSize()) }
-                    if (!x.lista && !x.fallo) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = .55f)), Alignment.Center) { Box(Modifier.clip(RoundedCornerShape(18.dp)).background(T.panel).padding(16.dp)) { Girando() } }
+                    if (!x.lista && !x.fallo) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = .55f)), Alignment.Center) { Box(Modifier.clip(RoundedCornerShape(RADIO)).background(T.panel).padding(16.dp)) { Girando() } }
                     if (x.fallo) Texto("Esta imagen no se pudo procesar", Modifier.padding(20.dp), color = Color(0xFFA63D3A), centrado = true)
                 }
             }
@@ -455,8 +454,8 @@ fun Recorte(app: App, id: Long) {
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().height(58.dp).padding(start = 4.dp, end = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             BotonIcono(Ic.X, "Cancelar") { app.atras() }
-            Texto("Ajusta las esquinas", tam = 14.5.sp, peso = FontWeight.Medium)
-            Box(Modifier.tocable("Listo", valido, CircleShape) { if (q != h.q || tam != h.tamano) e.rehacer(id) { it.copy(q = q, tamano = tam) }; app.atras() }.background(T.principal).padding(horizontal = 18.dp, vertical = 10.dp)) { Texto("Listo", tam = 13.5.sp, color = T.sobrePrincipal, peso = FontWeight.Medium) }
+            Texto("Ajusta las esquinas", tam = 16.sp, peso = FontWeight.SemiBold)
+            Box(Modifier.tocable("Listo", valido, RoundedCornerShape(12.dp)) { if (q != h.q || tam != h.tamano) e.rehacer(id) { it.copy(q = q, tamano = tam) }; app.atras() }.background(T.principal).padding(horizontal = 18.dp, vertical = 10.dp)) { Texto("Listo", tam = 13.5.sp, color = T.sobrePrincipal, peso = FontWeight.Medium) }
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(22.dp), Alignment.Center) {
             val b = m
@@ -485,24 +484,24 @@ fun Recorte(app: App, id: Long) {
                 ) {
                     fun p(i: Int): Offset = if (i < 4) Offset(q[i * 2] * size.width, q[i * 2 + 1] * size.height) else (p(i - 4) + p((i - 3) % 4)) / 2f
                     val c = Path().apply { moveTo(p(0).x, p(0).y); for (i in 1..3) lineTo(p(i).x, p(i).y); close() }
-                    clipPath(c, ClipOp.Difference) { drawRect(Color(0x99060F14)) }
-                    val col = if (valido) Color(0xFFEFEFEF) else pal.mal
-                    drawPath(c, Color(0x8806141B), style = Stroke(4.dp.toPx()))
+                    clipPath(c, ClipOp.Difference) { drawRect(Color(0x990B0C0E)) }
+                    val col = if (valido) Color(0xFFECEDEF) else pal.mal
+                    drawPath(c, Color(0x880B0C0E), style = Stroke(4.dp.toPx()))
                     drawPath(c, col, style = Stroke(2.dp.toPx()))
-                    for (i in 0..7) { val g = if (i < 4) 11.dp.toPx() else 6.dp.toPx(); drawCircle(Color(0xFF11212D), g + 2.dp.toPx(), p(i)); drawCircle(col, g, p(i)); if (i < 4) drawCircle(Color(0xFF11212D), g * .45f, p(i)) }
+                    for (i in 0..7) { val g = if (i < 4) 11.dp.toPx() else 6.dp.toPx(); drawCircle(Color(0xFF16181C), g + 2.dp.toPx(), p(i)); drawCircle(col, g, p(i)); if (i < 4) drawCircle(Color(0xFF16181C), g * .45f, p(i)) }
                 }
                 tomada?.takeIf { it < 4 }?.let { i ->
                     val px = q[i * 2]; val py = q[i * 2 + 1]
                     val lado = 118.dp
                     // La lupa se aparta del dedo.
                     val izq = px > .5f
-                    Canvas(Modifier.align(if (izq) Alignment.TopStart else Alignment.TopEnd).size(lado).shadow(14.dp, CircleShape).clip(CircleShape).background(Color.Black)) {
+                    Canvas(Modifier.align(if (izq) Alignment.TopStart else Alignment.TopEnd).size(lado).clip(CircleShape).background(Color.Black)) {
                         val z = 2.6f
                         val w = caja.width * z; val al = caja.height * z
                         drawImage(im, IntOffset.Zero, IntSize(im.width, im.height), IntOffset((size.width / 2 - px * w).roundToInt(), (size.height / 2 - py * al).roundToInt()), IntSize(w.roundToInt(), al.roundToInt()))
                         fun s(k: Int) = Offset(size.width / 2 + (q[k * 2] - px) * w, size.height / 2 + (q[k * 2 + 1] - py) * al)
-                        for (k in listOf((i + 1) % 4, (i + 3) % 4)) drawLine(Color(0xFFEFEFEF), s(i), s(k), 1.5.dp.toPx())
-                        drawCircle(Color(0xFFEFEFEF), 3.dp.toPx(), s(i))
+                        for (k in listOf((i + 1) % 4, (i + 3) % 4)) drawLine(Color(0xFFECEDEF), s(i), s(k), 1.5.dp.toPx())
+                        drawCircle(Color(0xFFECEDEF), 3.dp.toPx(), s(i))
                         drawCircle(pal.borde, style = Stroke(3.dp.toPx()))
                     }
                 }

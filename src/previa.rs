@@ -523,7 +523,7 @@ fn distancia(x: f32, y: f32, r: [f32; 4], rad: f32) -> f32 {
 fn tarjeta(pf: &Pdfium, a: &Abierto, q: &Pedido) -> Tarjeta {
     let t = if q.claro { CLARO } else { OSCURO };
     let e = q.esc;
-    let (borde, pie, margen) = ((10.0 * e) as i32, (34.0 * e) as i32, (30.0 * e) as i32);
+    let (borde, pie, margen) = ((10.0 * e) as i32, (34.0 * e) as i32, (4.0 * e) as i32);
     let (mut pw, mut ph) = ((300.0 * e) as i32, (130.0 * e) as i32);
     let (mut hoja, mut total, mut firmado, mut pag) = (None, 1, false, 0);
     if let Abierto::Listo { doc, total: n, firmado: f, .. } = a {
@@ -563,14 +563,8 @@ fn tarjeta(pf: &Pdfium, a: &Abierto, q: &Pedido) -> Tarjeta {
             let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
             let d = distancia(fx, fy, caja, 16.0 * e);
             let dentro = (0.5 - d).clamp(0.0, 1.0);
-            // Sombra suave, un poco desplazada hacia abajo.
-            let s = distancia(fx, fy - 6.0 * e, caja, 16.0 * e);
-            let s = ((24.0 * e - s) / (46.0 * e)).clamp(0.0, 1.0);
-            let s = s * s * (3.0 - 2.0 * s) * 0.5;
-            let mut c = rgb(t.panel);
-            if d > -1.2 * e {
-                c = mezcla(c, rgb(t.suave), 0.35);
-            }
+            // Plana: solo un borde fino la separa de lo que hay detrás.
+            let mut c = if d > -1.2 * e { rgb(t.borde) } else { rgb(t.panel) };
             let (ix, iy) = (x - hx, y - hy);
             if ix >= 0 && ix < pw && iy >= 0 {
                 if iy < ph {
@@ -588,12 +582,11 @@ fn tarjeta(pf: &Pdfium, a: &Abierto, q: &Pedido) -> Tarjeta {
                     c = mezcla(c, o, k);
                 }
             }
-            let alfa = dentro + s * (1.0 - dentro);
             let i = ((y * w + x) * 4) as usize;
             for (j, v) in [c[2], c[1], c[0]].into_iter().enumerate() {
                 px[i + j] = (v * dentro) as u8;
             }
-            px[i + 3] = (alfa * 255.0) as u8;
+            px[i + 3] = (dentro * 255.0) as u8;
         }
     }
     Tarjeta { turno: q.turno, w, h, margen, px, pag, total }

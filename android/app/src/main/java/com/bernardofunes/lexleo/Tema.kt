@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -40,11 +41,16 @@ class Paleta(
 )
 
 private fun c(h: Long) = Color(0xFF000000 or h)
-val Oscuro = Paleta(c(0x06141B), c(0x11212D), c(0x253745), c(0x253745), c(0xCCD0CF), c(0x9BA8AB), c(0xCCD0CF), c(0x06141B), c(0x8FC1A9), c(0xD9BE8A), c(0xDE9A97), false)
-val Claro = Paleta(c(0xCCD0CF), c(0xEFEFEF), c(0xDCE0E0), c(0xCCD0CF), c(0x06141B), c(0x4A5C6A), c(0x11212D), c(0xEFEFEF), c(0x2F7A5B), c(0x8A6116), c(0xA63D3A), true)
+// Página 0B0C0E, tarjeta 16181C, realce 202329, borde 34383F, texto suave A3A9B4 y texto ECEDEF.
+val Oscuro = Paleta(c(0x0B0C0E), c(0x16181C), c(0x202329), c(0x34383F), c(0xECEDEF), c(0xA3A9B4), c(0xECEDEF), c(0x0B0C0E), c(0x8FC1A9), c(0xD9BE8A), c(0xDE9A97), false)
+// La misma paleta invertida; los tonos intermedios son mezclas de sus grises.
+val Claro = Paleta(c(0xD6D9DD), c(0xECEDEF), c(0xDEE0E4), c(0xC4C8D0), c(0x0B0C0E), c(0x50545C), c(0x16181C), c(0xECEDEF), c(0x2A6F52), c(0x815A12), c(0xA63D3A), true)
+
+/** Radio común de tarjetas, mosaicos y botones. */
+val RADIO = 16.dp
 
 /** Colores para marcar: los mismos de la versión para Windows. */
-val COLORES = listOf(0xFFE066, 0x9EE0A0, 0x8CC8F5, 0xF6AAC8, 0xD6403C, 0x11212D)
+val COLORES = listOf(0xFFE066, 0x9EE0A0, 0x8CC8F5, 0xF6AAC8, 0xD6403C, 0x16181C)
 
 val LocalPaleta = staticCompositionLocalOf { Oscuro }
 val T: Paleta @Composable @ReadOnlyComposable get() = LocalPaleta.current
@@ -109,7 +115,7 @@ fun Icono(i: String, tam: Dp = 22.dp, color: Color = T.texto, modifier: Modifier
 
 /** Se hunde apenas al tocarlo: la animación que comparten todos los botones. */
 @Composable
-fun Modifier.tocable(nombre: String, activo: Boolean = true, forma: androidx.compose.ui.graphics.Shape = RoundedCornerShape(14.dp), alTocar: () -> Unit): Modifier {
+fun Modifier.tocable(nombre: String, activo: Boolean = true, forma: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp), alTocar: () -> Unit): Modifier {
     val f = remember { MutableInteractionSource() }
     val hundido by f.collectIsPressedAsState()
     val e by animateFloatAsState(if (hundido) .95f else 1f, tween(130), label = "hundir")
@@ -118,6 +124,31 @@ fun Modifier.tocable(nombre: String, activo: Boolean = true, forma: androidx.com
         .clip(forma)
         .clickable(f, ripple(color = T.suave), enabled = activo, role = Role.Button, onClick = alTocar)
         .semantics { contentDescription = nombre }
+}
+
+/** Superficie plana: color sólido y, si flota sobre otra cosa, un borde fino en lugar de sombra. */
+@Composable
+fun Modifier.plana(fondo: Color = T.panel, forma: androidx.compose.ui.graphics.Shape = RoundedCornerShape(RADIO), borde: Boolean = false): Modifier =
+    clip(forma).background(fondo).then(if (borde) Modifier.border(1.dp, T.borde, forma) else Modifier)
+
+/** Una línea firme y otra en cursiva: el título de las pantallas principales. */
+@Composable
+fun Portada(firme: String, cursiva: String, modifier: Modifier = Modifier) = Column(modifier) {
+    Text(firme, fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-.8).sp, fontWeight = FontWeight.SemiBold, color = T.texto, maxLines = 1)
+    Text(cursiva, fontFamily = LocalLetras.current.elegante, fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic, fontSize = 28.sp, lineHeight = 36.sp, color = T.suave, maxLines = 1)
+}
+
+/** Mosaico: icono arriba y nombre abajo a la izquierda. */
+@Composable
+fun Mosaico(icono: String, titulo: String, detalle: String, principal: Boolean, modifier: Modifier = Modifier, alTocar: () -> Unit) {
+    val (f, t) = if (principal) T.principal to T.sobrePrincipal else T.panel to T.texto
+    Column(modifier.tocable(titulo, forma = RoundedCornerShape(RADIO), alTocar = alTocar).background(f).padding(16.dp).height(98.dp), Arrangement.SpaceBetween) {
+        Icono(icono, 27.dp, t)
+        Column {
+            Texto(titulo, tam = 17.sp, color = t, peso = FontWeight.SemiBold, lineas = 1)
+            Texto(detalle, tam = 12.sp, color = t.copy(alpha = .72f), lineas = 1)
+        }
+    }
 }
 
 @Composable
@@ -144,7 +175,7 @@ fun BotonBarra(i: String, nombre: String, modifier: Modifier = Modifier, activo:
 fun Boton(texto: String, modifier: Modifier = Modifier, icono: String? = null, principal: Boolean = true, activo: Boolean = true, alTocar: () -> Unit) {
     val (f, t) = if (principal) T.principal to T.sobrePrincipal else T.alto to T.texto
     Row(
-        modifier.heightIn(min = 50.dp).tocable(texto, activo, RoundedCornerShape(16.dp), alTocar).background(f).padding(horizontal = 20.dp, vertical = 10.dp),
+        modifier.heightIn(min = 50.dp).tocable(texto, activo, RoundedCornerShape(14.dp), alTocar).background(f).padding(horizontal = 20.dp, vertical = 10.dp),
         Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {
         icono?.let { Icono(it, 20.dp, t) }
@@ -183,7 +214,7 @@ fun Pastilla(texto: String, elegida: Boolean, modifier: Modifier = Modifier, alT
 fun Hoja(cerrar: () -> Unit, contenido: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
         cerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = T.panel, contentColor = T.texto,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), tonalElevation = 0.dp,
+        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), tonalElevation = 0.dp,
         dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 6.dp).size(38.dp, 4.dp).clip(CircleShape).background(T.borde)) },
     ) {
         CompositionLocalProvider(LocalTextStyle provides TextStyle(fontFamily = LocalLetras.current.normal, fontSize = 14.sp, color = T.texto)) {
@@ -193,7 +224,7 @@ fun Hoja(cerrar: () -> Unit, contenido: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-fun Titulo(t: String, modifier: Modifier = Modifier) = Texto(t, modifier.padding(start = 6.dp, top = 4.dp, bottom = 10.dp), 18.sp, peso = FontWeight.Medium)
+fun Titulo(t: String, modifier: Modifier = Modifier) = Texto(t, modifier.padding(start = 6.dp, top = 6.dp, bottom = 12.dp), 20.sp, peso = FontWeight.SemiBold)
 
 @Composable
 fun Campo(valor: String, cambiar: (String) -> Unit, modifier: Modifier = Modifier, pista: String = "", unaLinea: Boolean = true, clave: Boolean = false, alListo: () -> Unit = {}) {
@@ -210,7 +241,7 @@ fun Campo(valor: String, cambiar: (String) -> Unit, modifier: Modifier = Modifie
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { alListo() }),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = T.suave, unfocusedBorderColor = T.borde, cursorColor = T.texto,
-            focusedContainerColor = T.panel, unfocusedContainerColor = T.panel,
+            focusedContainerColor = T.alto, unfocusedContainerColor = T.alto,
         ),
     )
 }
@@ -219,8 +250,8 @@ fun Campo(valor: String, cambiar: (String) -> Unit, modifier: Modifier = Modifie
 @Composable
 fun Dialogo(titulo: String, cerrar: () -> Unit, aceptar: String, alAceptar: () -> Unit, otro: String? = null, alOtro: () -> Unit = {}, activo: Boolean = true, contenido: @Composable ColumnScope.() -> Unit) {
     AlertDialog(
-        cerrar, containerColor = T.panel, shape = RoundedCornerShape(26.dp), tonalElevation = 0.dp,
-        title = { Texto(titulo, tam = 18.sp, peso = FontWeight.Medium) },
+        cerrar, Modifier.border(1.dp, T.borde, RoundedCornerShape(20.dp)), containerColor = T.panel, shape = RoundedCornerShape(20.dp), tonalElevation = 0.dp,
+        title = { Texto(titulo, tam = 19.sp, peso = FontWeight.SemiBold) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = contenido) },
         confirmButton = { TextButton(alAceptar, enabled = activo) { Text(aceptar, color = if (activo) T.texto else T.suave, fontWeight = FontWeight.SemiBold) } },
         dismissButton = {

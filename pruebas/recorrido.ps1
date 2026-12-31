@@ -63,12 +63,12 @@ Start-Process "$app\lexleo.exe" -ArgumentList "`"$casos\Resolución ficticia.pdf
 Espera 3000; Foto '02-dos-pestanas'
 Di "procesos lexleo: $(@(Get-Process lexleo).Count) (esperado 2: ventana y previa)"
 [U]::MoveWindow($p.MainWindowHandle, 60, 30, 1240, 840, $true) | Out-Null; Espera 900; Foto '03-movida'
-# Coordenadas relativas al panel derecho, de 304 puntos de ancho.
-$x0 = 60 + 1240 - 304; $y0 = 30
-[U]::Clic($x0 + 140, $y0 + 656); Espera 1200; Foto '03b-ajustes'; [U]::Clic($x0 + 32, $y0 + 76); Espera 700
-[U]::Clic($x0 + 140, $y0 + 256); Espera 3000; Foto '04-firmar'
+# Coordenadas relativas al panel derecho, de 316 puntos de ancho.
+$x0 = 60 + 1240 - 316; $y0 = 30
+[U]::Clic($x0 + 230, $y0 + 597); Espera 1200; Foto '03b-ajustes'; [U]::Clic($x0 + 18, $y0 + 70); Espera 700
+[U]::Clic($x0 + 146, $y0 + 215); Espera 3000; Foto '04-firmar'
 [U]::Clic(500, 520); Espera 900; Foto '05-colocada'
-[U]::Clic($x0 + 120, $y0 + 840 - 42); Espera 1300; Foto '06-firmado'
+[U]::Clic($x0 + 120, $y0 + 840 - 35); Espera 1300; Foto '06-firmado'
 Espera 2500; Foto '07-firmas'
 $b = [IO.File]::ReadAllText("$casos\Resolución ficticia.pdf", [Text.Encoding]::Latin1)
 Di "firma en el archivo: $($b.Contains('/ByteRange [0 '))"
@@ -117,7 +117,7 @@ $e.Document.CurrentViewMode = 4; Espera 1500; Foto '19-lista'
 Start-Process "$casos\objstm.pdf"; Espera 3000; Foto '19b-otro-desde-minimizada'
 Di "procesos lexleo: $(@(Get-Process lexleo).Count) (esperado 2)"
 [U]::MoveWindow($p.MainWindowHandle, 60, 30, 1240, 800, $true) | Out-Null; Espera 500
-[U]::Clic($x0 + 140, $y0 + 656); Espera 1500; Foto '20-ajustes'
+[U]::Clic($x0 + 230, $y0 + 597); Espera 1500; Foto '20-ajustes'
 Get-Process lexleo | ForEach-Object { Di "proceso $($_.Id) memoria=$([int]($_.WorkingSet64/1MB)) MB cpu=$([math]::Round($_.CPU,2)) s" }
 
 # Actualización desde GitHub con un clic, partiendo de una versión anterior y con documentos abiertos.
@@ -125,10 +125,10 @@ Get-Process lexleo | Stop-Process -Force; Espera 1000
 Copy-Item antigua\lexleo.exe $app -Force
 $p = Start-Process "$app\lexleo.exe" -ArgumentList "`"$esc`"" -PassThru; Espera 5000; $p.Refresh()
 [U]::MoveWindow($p.MainWindowHandle, 60, 30, 1240, 800, $true) | Out-Null; Espera 700; Foto '21-version-antigua'
-[U]::Clic($x0 + 140, $y0 + 656); Espera 1500; Foto '22-hay-version'
+[U]::Clic($x0 + 230, $y0 + 597); Espera 1500; Foto '22-hay-version'
 $q = Select-String -Path pruebas\recorrido.ps1 -Pattern 'actualizar-ahora=(\d+)' | Select-Object -First 1
-[U]::Clic($x0 + 110, $y0 + [int]$q.Matches[0].Groups[1].Value); Espera 25000; Foto '23-actualizada'
-# actualizar-ahora=494
+[U]::Clic($x0 + 96, $y0 + [int]$q.Matches[0].Groups[1].Value); Espera 25000; Foto '23-actualizada'
+# actualizar-ahora=451
 Di "version instalada: $((Get-Item "$app\lexleo.exe").VersionInfo.FileVersion) tamaño $((Get-Item "$app\lexleo.exe").Length)"
 Get-Process lexleo -ErrorAction SilentlyContinue | ForEach-Object { Di "tras actualizar solo: $($_.Id) $($_.MainWindowTitle)" }
 

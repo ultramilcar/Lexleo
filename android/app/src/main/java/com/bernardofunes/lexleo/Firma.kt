@@ -14,7 +14,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -115,7 +114,7 @@ fun HojaFirmas(d: Documento, cerrar: () -> Unit) = Hoja(cerrar) {
                 f.vigente == false -> Triple(Ic.WARNING, T.aviso, "Certificado fuera de vigencia al firmar")
                 else -> Triple(Ic.SEAL_CHECK, T.bien, "Firma válida")
             }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(T.alto.copy(alpha = .55f)).padding(16.dp), Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.fillMaxWidth().plana(T.alto).padding(16.dp), Arrangement.spacedBy(14.dp)) {
                 Icono(ic, 28.dp, col)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Texto(f.nombre, tam = 14.5.sp, peso = FontWeight.Medium)
@@ -137,7 +136,7 @@ fun Celebracion(app: App, d: Documento, modifier: Modifier, ver: () -> Unit) {
     LaunchedEffect(Unit) { e.animateTo(1f, spring(.55f, 260f)); delay(2600); e.animateTo(0f, tween(220)); app.recienFirmado = false }
     val bien = d.firmas.isEmpty() || d.firmas.all { it.sana }
     Column(
-        modifier.graphicsLayer { scaleX = .8f + .2f * e.value; scaleY = scaleX; alpha = e.value.coerceIn(0f, 1f) }.shadow(26.dp, RoundedCornerShape(30.dp)).tocable("Ver la firma", forma = RoundedCornerShape(30.dp)) { app.recienFirmado = false; ver() }.background(T.panel).padding(horizontal = 34.dp, vertical = 26.dp),
+        modifier.graphicsLayer { scaleX = .8f + .2f * e.value; scaleY = scaleX; alpha = e.value.coerceIn(0f, 1f) }.plana(forma = RoundedCornerShape(22.dp), borde = true).tocable("Ver la firma", forma = RoundedCornerShape(22.dp)) { app.recienFirmado = false; ver() }.padding(horizontal = 34.dp, vertical = 26.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
     ) {
         Icono(if (bien) Ic.SEAL_CHECK else Ic.WARNING, 58.dp, if (bien) T.bien else T.aviso)

@@ -50,7 +50,7 @@ impl Vista {
     }
 }
 
-pub const COLORES: [[u8; 3]; 6] = [[255, 224, 102], [158, 224, 160], [140, 200, 245], [246, 170, 200], [214, 64, 60], [17, 33, 45]];
+pub const COLORES: [[u8; 3]; 6] = [[255, 224, 102], [158, 224, 160], [140, 200, 245], [246, 170, 200], [214, 64, 60], [22, 24, 28]];
 
 pub enum Mensaje {
     Leido(Id, Result<(Vec<u8>, Option<SystemTime>), String>),
@@ -952,6 +952,15 @@ impl App {
             }
         }
 
+        // Mostrar u ocultar el panel derecho.
+        x -= 42.0;
+        if self.doc().is_some() {
+            let mut u = ui.new_child(UiBuilder::new().max_rect(Rect::from_center_size(pos2(x + 19.0, rect.center().y), Vec2::splat(32.0))));
+            if boton_icono(&mut u, &t, ico::SIDEBAR_SIMPLE, if self.panel_abierto { "Ocultar opciones" } else { "Mostrar opciones" }, 32.0, false).clicked() {
+                self.panel_abierto = !self.panel_abierto;
+            }
+        }
+
         // Pestañas.
         let ini = rect.left() + 52.0;
         let disp = x - ini - 58.0;
@@ -962,7 +971,7 @@ impl App {
         for d in &self.docs {
             let ap = suave(nacer(&ctx, egui::Id::unique(("nace", d.id)), 0.28));
             let w = ancho * if d.estado == Estado::Cargando { ap.max(0.3) } else { 1.0 };
-            let r = Rect::from_min_max(pos2(px + 2.0, rect.top() + 7.0), pos2(px + w - 2.0, rect.bottom()));
+            let r = Rect::from_min_max(pos2(px + 2.0, rect.top() + 7.0), pos2(px + w - 2.0, rect.bottom() - 7.0));
             px += w;
             if px > x - 40.0 {
                 break;
@@ -971,9 +980,10 @@ impl App {
             let act = self.activo == Some(d.id);
             let a = suave(ctx.animate_bool_with_time(q.id.with("a"), act, 0.22));
             let e = encima(ui, &q, 0.14);
-            let cr = CornerRadius { nw: 11, ne: 11, sw: 0, se: 0 };
-            p.rect_filled(r, cr, t.alto.gamma_multiply(e * 0.55 * (1.0 - a)));
-            p.rect_filled(r, cr, t.panel.gamma_multiply(a));
+            let cr = CornerRadius::same(10);
+            p.rect_filled(r, cr, t.panel.gamma_multiply(e * 0.7 * (1.0 - a)));
+            // La pestaña activa se acerca al tono más claro de cada versión.
+            p.rect_filled(r, cr, (if self.aj.claro { t.panel } else { t.alto }).gamma_multiply(a));
             let cierre = Rect::from_center_size(pos2(r.right() - 18.0, r.center().y), Vec2::splat(22.0));
             let qc = ui.interact(cierre, egui::Id::unique(("cerrar", d.id)), Sense::click());
             let sobre = q.hovered() || qc.hovered();
@@ -987,7 +997,7 @@ impl App {
                 p.circle_filled(cierre.center(), 3.5, t.texto);
             } else if (act || sobre) && w > 70.0 {
                 let ec = encima(ui, &qc, 0.12);
-                p.circle_filled(cierre.center(), 10.0, t.alto.lerp_to_gamma(t.suave, 0.3).gamma_multiply(ec));
+                p.circle_filled(cierre.center(), 10.0, t.borde.gamma_multiply(ec));
                 p.text(cierre.center(), Align2::CENTER_CENTER, ico::X, icono(12.0), t.suave.lerp_to_gamma(t.texto, ec));
             }
             accesible(ui, &q, &d.nombre());
@@ -999,7 +1009,7 @@ impl App {
             }
             q.on_hover_ui_at_pointer(|ui| ayuda_flotante(ui, &d.ruta.to_string_lossy()));
         }
-        let mas = Rect::from_center_size(pos2(px + 20.0, rect.center().y + 3.0), Vec2::splat(30.0));
+        let mas = Rect::from_center_size(pos2(px + 20.0, rect.center().y), Vec2::splat(30.0));
         let mut u = ui.new_child(UiBuilder::new().max_rect(mas));
         if boton_icono(&mut u, &t, ico::PLUS, "Abrir otro PDF (Ctrl+O)", 30.0, false).clicked() {
             self.elegir_archivos(&ctx);
@@ -1048,7 +1058,7 @@ impl App {
             let k = suave(v / 0.3) * suave(((a.dura as f32) - v) / 0.25);
             let r = Area::new(egui::Id::unique(("aviso", a.desde.to_bits()))).order(Order::Foreground).fixed_pos(pos2(area.center().x, y + 14.0 * (1.0 - k))).pivot(Align2::CENTER_BOTTOM).sense(Sense::click()).show(ctx, |ui| {
                 ui.set_opacity(k);
-                Frame::new().fill(t.principal).corner_radius(12).inner_margin(Margin::symmetric(16, 11)).shadow(epaint::Shadow { offset: [0, 6], blur: 22, spread: 0, color: Color32::from_black_alpha(90) }).show(ui, |ui| {
+                Frame::new().fill(t.principal).corner_radius(12).inner_margin(Margin::symmetric(16, 11)).show(ui, |ui| {
                     ui.set_max_width((area.width() - 80.0).min(460.0));
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(a.icono).font(icono(18.0)).color(if a.malo { if self.aj.claro { OSCURO.mal } else { CLARO.mal } } else { t.sobre_principal }));
@@ -1081,9 +1091,9 @@ impl App {
         let nombre = self.docs.iter().find(|d| d.id == id).map(|d| d.nombre()).unwrap_or_default();
         let ocupado = self.docs.iter().find(|d| d.id == id).is_some_and(|d| d.ocupado.is_some());
         let mut que = 0;
-        let r = egui::Modal::new(egui::Id::unique("modal")).backdrop_color(Color32::from_black_alpha(140)).frame(Frame::new().fill(t.panel).corner_radius(18).inner_margin(26)).show(ctx, |ui| {
+        let r = egui::Modal::new(egui::Id::unique("modal")).backdrop_color(Color32::from_black_alpha(140)).frame(Frame::new().fill(t.panel).stroke(Stroke::new(1.0, t.borde)).corner_radius(18).inner_margin(26)).show(ctx, |ui| {
             ui.set_width(390.0);
-            ui.label(RichText::new(titulo).font(media(18.0)));
+            ui.label(RichText::new(titulo).font(fuerte(19.0)));
             ui.add_space(8.0);
             ui.label(RichText::new(&nombre).font(media(13.0)).color(t.suave));
             ui.add_space(6.0);
@@ -1166,7 +1176,7 @@ impl eframe::App for App {
         }
         if self.vestida != Some(self.aj.claro) {
             self.vestida = Some(self.aj.claro);
-            let b = if self.aj.claro { CLARO.suave } else { OSCURO.alto };
+            let b = if self.aj.claro { CLARO.borde } else { OSCURO.borde };
             sistema::vestir_ventana(self.hwnd, [b.r(), b.g(), b.b()]);
         }
         let soltados: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect());
@@ -1185,7 +1195,7 @@ impl eframe::App for App {
         ui.painter().rect_filled(todo, 0.0, t.barra);
         let barra = Rect::from_min_size(todo.min, vec2(todo.width(), 46.0));
         let ap = suave(ctx.animate_bool_with_time(egui::Id::unique("panel"), self.panel_abierto, 0.26));
-        let wp = 304.0;
+        let wp = 316.0;
         let resto = Rect::from_min_max(barra.left_bottom(), todo.max);
         let lect = Rect::from_min_max(resto.min, pos2(resto.right() - wp * ap, resto.bottom()));
         let pan = Rect::from_min_size(pos2(lect.right(), resto.top()), vec2(wp, resto.height()));

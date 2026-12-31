@@ -314,7 +314,7 @@ private fun Todo(app: App) {
                 is Pantalla.Recorte -> Recorte(app, p.pagina)
             }
         }
-        if (app.abriendo) Box(Modifier.align(Alignment.Center).clip(RoundedCornerShape(22.dp)).background(T.panel).padding(22.dp)) { Girando(30.dp) }
+        if (app.abriendo) Box(Modifier.align(Alignment.Center).plana(borde = true).padding(22.dp)) { Girando(30.dp) }
         app.pideClave?.let { (f, mala) -> PedirClave(app, f, mala) }
         if (app.preguntaFirmado) PreguntaFirmado(app)
         AvisoAbajo(app, Modifier.align(Alignment.BottomCenter))
@@ -340,7 +340,7 @@ private fun AvisoAbajo(app: App, modifier: Modifier) {
     AnimatedVisibility(a != null, modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 18.dp).padding(bottom = 92.dp), enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut() + slideOutVertically { it / 2 }) {
         ultimo?.let { u ->
             Row(
-                Modifier.clip(RoundedCornerShape(18.dp)).background(T.principal).padding(start = 18.dp, end = if (u.accion != null) 6.dp else 18.dp, top = 4.dp, bottom = 4.dp).heightIn(min = 44.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                Modifier.clip(RoundedCornerShape(14.dp)).background(T.principal).padding(start = 18.dp, end = if (u.accion != null) 6.dp else 18.dp, top = 4.dp, bottom = 4.dp).heightIn(min = 44.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 Texto(u.texto, Modifier.weight(1f, false).padding(vertical = 6.dp), 13.5.sp, T.sobrePrincipal)

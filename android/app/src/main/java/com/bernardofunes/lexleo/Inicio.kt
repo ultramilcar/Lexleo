@@ -22,7 +22,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -81,14 +80,14 @@ fun Inicio(app: App) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = WindowInsets.safeDrawing.asPaddingValues().let { PaddingValues(18.dp, it.calculateTopPadding() + 10.dp, 18.dp, it.calculateBottomPadding() + 24.dp) }) {
         item {
-            Row(Modifier.fillMaxWidth().padding(start = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text("LexLeo", fontFamily = LocalLetras.current.elegante, fontWeight = FontWeight.SemiBold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontSize = 34.sp, color = T.texto)
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp), Arrangement.SpaceBetween, Alignment.Top) {
+                Portada("Tus documentos", "en LexLeo.", Modifier.weight(1f))
                 BotonIcono(Ic.GEAR_SIX, "Ajustes") { ajustes = true }
             }
-            Spacer(Modifier.height(18.dp))
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                Accion(Ic.SCAN, "Escanear", "Cámara o galería", true, Modifier.weight(1f)) { app.escanear() }
-                Accion(Ic.FOLDER_OPEN, "Abrir PDF", "Desde el teléfono", false, Modifier.weight(1f), abrir)
+            Spacer(Modifier.height(24.dp))
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                Mosaico(Ic.SCAN, "Escanear", "Cámara o galería", true, Modifier.weight(1f)) { app.escanear() }
+                Mosaico(Ic.FOLDER_OPEN, "Abrir PDF", "Desde el teléfono", false, Modifier.weight(1f), abrir)
             }
         }
         if (app.escaneo.paginas.isNotEmpty()) item {
@@ -128,19 +127,8 @@ fun Inicio(app: App) {
 fun plegar(s: String) = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
 
 @Composable
-private fun Accion(icono: String, titulo: String, detalle: String, principal: Boolean, modifier: Modifier, alTocar: () -> Unit) {
-    val (f, t) = if (principal) T.principal to T.sobrePrincipal else T.panel to T.texto
-    Column(modifier.tocable(titulo, forma = RoundedCornerShape(24.dp), alTocar = alTocar).background(f).padding(18.dp)) {
-        Icono(icono, 32.dp, t)
-        Spacer(Modifier.height(22.dp))
-        Texto(titulo, tam = 16.sp, color = t, peso = FontWeight.Medium)
-        Texto(detalle, tam = 12.sp, color = t.copy(alpha = .72f))
-    }
-}
-
-@Composable
 private fun Tarjeta(icono: String, titulo: String, detalle: String, accion: String, quitar: (() -> Unit)? = null, alTocar: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(20.dp)).background(T.panel).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp).plana().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Icono(icono, 24.dp, T.aviso)
         Column(Modifier.weight(1f)) {
             Texto(titulo, tam = 13.5.sp, peso = FontWeight.Medium, lineas = 1)
@@ -154,8 +142,8 @@ private fun Tarjeta(icono: String, titulo: String, detalle: String, accion: Stri
 @Composable
 private fun PermisoArchivos() {
     val act = LocalActivity.current
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(24.dp)).background(T.panel).padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Texto("Ver todos los PDF del teléfono", tam = 16.sp, peso = FontWeight.Medium)
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp).plana().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Texto("Ver todos los PDF del teléfono", tam = 16.sp, peso = FontWeight.SemiBold)
         Texto("Con este permiso, LexLeo muestra aquí todos tus PDF, guarda los cambios sobre el mismo archivo y encuentra solo los documentos que firmes en Firma365. Nada sale del teléfono.", tam = 13.sp, color = T.suave)
         Boton("Dar permiso", Modifier.fillMaxWidth(), principal = true) {
             val i = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:com.bernardofunes.lexleo"))
@@ -169,17 +157,17 @@ private fun PermisoArchivos() {
 private fun Renglon(f: Ficha, modifier: Modifier, abrir: () -> Unit, sostener: () -> Unit, menu: () -> Unit) {
     val m = miniatura(f, 160)
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).combinedClickable(onClick = abrir, onLongClick = sostener, onLongClickLabel = "Vista previa").padding(start = 6.dp, top = 9.dp, bottom = 9.dp),
+        modifier.fillMaxWidth().padding(bottom = 8.dp).plana().combinedClickable(onClick = abrir, onLongClick = sostener, onLongClickLabel = "Vista previa").padding(start = 12.dp, top = 12.dp, bottom = 12.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(46.dp, 58.dp).clip(RoundedCornerShape(9.dp)).background(if (m == null) T.panel else Color.White), Alignment.Center) {
+        Box(Modifier.size(46.dp, 58.dp).clip(RoundedCornerShape(8.dp)).background(if (m == null) T.alto else Color.White), Alignment.Center) {
             Crossfade(m, label = "miniatura") { x ->
                 if (x == null) Box(Modifier.fillMaxSize(), Alignment.Center) { Icono(Ic.FILE_PDF, 22.dp, T.suave) }
                 else Image(x.first.asImageBitmap(), null, Modifier.fillMaxSize(), alignment = Alignment.TopCenter, contentScale = ContentScale.Crop)
             }
         }
         Column(Modifier.weight(1f)) {
-            Texto(f.nombre, tam = 14.sp, lineas = 2)
+            Texto(f.nombre, tam = 14.sp, peso = FontWeight.Medium, lineas = 2)
             val n = m?.second ?: f.paginas
             Texto(listOfNotNull(fecha(f.cuando), if (n > 0) (if (n == 1) "1 página" else "$n páginas") else null, peso(f.archivo.length())).joinToString("  ·  "), tam = 11.5.sp, color = T.suave, lineas = 1)
         }
@@ -197,12 +185,12 @@ private fun Previa(app: App, f: Ficha, cerrar: () -> Unit) {
         val m = miniatura(f, 900)
         Box(Modifier.fillMaxSize().clickable(null, null, onClick = cerrar).safeDrawingPadding().padding(26.dp), Alignment.Center) {
             Column(Modifier.widthIn(max = 420.dp).graphicsLayer { scaleX = e.value; scaleY = e.value; alpha = ((e.value - .88f) / .08f).coerceIn(0f, 1f) }.clickable(null, null) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.weight(1f, false).shadow(24.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(Color.White).clickable { cerrar(); app.abrir(f) }) {
+                Box(Modifier.weight(1f, false).clip(RoundedCornerShape(20.dp)).background(Color.White).clickable { cerrar(); app.abrir(f) }) {
                     if (m == null) Box(Modifier.fillMaxWidth().aspectRatio(.77f), Alignment.Center) { Girando() }
                     else Image(m.first.asImageBitmap(), "Primera página de ${f.nombre}", Modifier.fillMaxWidth().aspectRatio(m.first.width / m.first.height.toFloat()), contentScale = ContentScale.Fit)
                 }
-                Spacer(Modifier.height(14.dp))
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(T.panel).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.height(10.dp))
+                Column(Modifier.fillMaxWidth().plana(borde = true).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Texto(f.nombre, tam = 14.sp, peso = FontWeight.Medium, lineas = 2, centrado = true)
                     val n = m?.second ?: f.paginas
                     Texto((if (n == 1) "1 página" else "$n páginas") + "  ·  " + peso(f.archivo.length()), tam = 12.sp, color = T.suave)

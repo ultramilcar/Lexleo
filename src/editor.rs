@@ -26,9 +26,8 @@ impl App {
         self.pedir_muestra(w, h, esc * ctx.pixels_per_point());
 
         let p = ui.painter().clone();
-        p.text(pos2(area.center().x, c.top() - 58.0), Align2::CENTER_CENTER, "Así se verá tu firma", media(17.0), t.texto);
+        p.text(pos2(area.center().x, c.top() - 58.0), Align2::CENTER_CENTER, "Así se verá tu firma", fuerte(19.0), t.texto);
         p.text(pos2(area.center().x, c.top() - 34.0), Align2::CENTER_CENTER, "Arrastra cada elemento y usa sus esquinas para cambiar el tamaño", normal(12.5), t.suave);
-        p.add(epaint::Shadow { offset: [0, 8], blur: 30, spread: 0, color: Color32::from_black_alpha(90) }.as_shape(c.expand(10.0), 14));
         p.rect_filled(c.expand(10.0), 14.0, Color32::WHITE);
         self.pintar_muestra(&p, c, 1.0);
 
@@ -135,46 +134,52 @@ impl App {
             return self.ir_vista(&ctx, v);
         }
         self.cuerpo(ui, 0.0, |s, ui| {
-            ui.add_space(14.0);
-            titulo_seccion(ui, &t, "Plantillas");
-            ui.add_space(8.0);
-            s.plantillas(ui);
-            ui.add_space(10.0);
-            let k = s.aj.plantilla;
-            ui.horizontal(|ui| {
-                ui.add_space(20.0);
-                let w = ui.available_width() - 20.0 - 76.0;
-                campo(ui, &t, &mut s.aj.plantillas[k].nombre, "Nombre", w, false);
-                ui.add_space(6.0);
-                if boton_icono(ui, &t, ico::COPY_SIMPLE, "Duplicar plantilla", 34.0, false).clicked() {
-                    let n = Plantilla { nombre: format!("{} 2", s.aj.plantillas[k].nombre), ..s.aj.plantillas[k].clone() };
-                    s.aj.plantillas.push(n);
-                    s.aj.plantilla = s.aj.plantillas.len() - 1;
-                    s.elemento = None;
-                }
-                let varias = s.aj.plantillas.len() > 1;
-                if ui.add_enabled_ui(varias, |ui| boton_icono(ui, &t, ico::TRASH, "Eliminar plantilla", 34.0, false).clicked()).inner {
-                    s.aj.plantillas.remove(k);
-                    s.aj.plantilla = k.min(s.aj.plantillas.len() - 1);
-                    s.elemento = None;
-                }
+            tarjeta(ui, &t, |ui| {
+                ui.add_space(16.0);
+                titulo_seccion(ui, &t, "Plantillas");
+                ui.add_space(10.0);
+                s.plantillas(ui);
+                ui.add_space(10.0);
+                let k = s.aj.plantilla;
+                ui.horizontal(|ui| {
+                    ui.add_space(DENTRO);
+                    let w = ui.available_width() - DENTRO - 90.0;
+                    campo(ui, &t, &mut s.aj.plantillas[k].nombre, "Nombre", w, false);
+                    ui.add_space(4.0);
+                    if boton_icono(ui, &t, ico::COPY_SIMPLE, "Duplicar plantilla", 34.0, false).clicked() {
+                        let n = Plantilla { nombre: format!("{} 2", s.aj.plantillas[k].nombre), ..s.aj.plantillas[k].clone() };
+                        s.aj.plantillas.push(n);
+                        s.aj.plantilla = s.aj.plantillas.len() - 1;
+                        s.elemento = None;
+                    }
+                    let varias = s.aj.plantillas.len() > 1;
+                    if ui.add_enabled_ui(varias, |ui| boton_icono(ui, &t, ico::TRASH, "Eliminar plantilla", 34.0, false).clicked()).inner {
+                        s.aj.plantillas.remove(k);
+                        s.aj.plantilla = k.min(s.aj.plantillas.len() - 1);
+                        s.elemento = None;
+                    }
+                });
+                ui.add_space(16.0);
             });
-            ui.add_space(14.0);
-            separador(ui, &t);
             let k = s.aj.plantilla;
-            for i in 0..s.aj.plantillas[k].elementos.len() {
-                s.fila_elemento(ui, k, i);
-            }
-            separador(ui, &t);
-            ui.add_space(12.0);
-            fila_interruptor(ui, &t, "Borde fino", "", &mut s.aj.plantillas[k].borde);
-            ui.add_space(12.0);
-            separador(ui, &t);
-            if fila(ui, &t, "Restablecer esta plantilla", "", ico::ARROW_COUNTER_CLOCKWISE).clicked() {
-                let v = &mut s.aj.plantillas[k];
-                *v = Plantilla { nombre: v.nombre.clone(), rubrica: v.rubrica.clone(), sello: v.sello.clone(), ..Default::default() };
-                s.elemento = None;
-            }
+            tarjeta(ui, &t, |ui| {
+                ui.add_space(5.0);
+                for i in 0..s.aj.plantillas[k].elementos.len() {
+                    s.fila_elemento(ui, k, i);
+                }
+                ui.add_space(5.0);
+            });
+            tarjeta(ui, &t, |ui| {
+                ui.add_space(12.0);
+                fila_interruptor(ui, &t, "Borde fino", "", &mut s.aj.plantillas[k].borde);
+                ui.add_space(6.0);
+                if fila(ui, &t, "Restablecer esta plantilla", "", ico::ARROW_COUNTER_CLOCKWISE).clicked() {
+                    let v = &mut s.aj.plantillas[k];
+                    *v = Plantilla { nombre: v.nombre.clone(), rubrica: v.rubrica.clone(), sello: v.sello.clone(), ..Default::default() };
+                    s.elemento = None;
+                }
+                ui.add_space(4.0);
+            });
         });
     }
 
@@ -185,13 +190,14 @@ impl App {
         let e = self.aj.plantillas[k].elementos[i].clone();
         let (r, q) = ui.allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::click());
         let s = encima(ui, &q, 0.15);
-        ui.painter().rect_filled(r, 0.0, t.alto.gamma_multiply(if act { 1.0 } else { s * 0.6 }));
+        let cr = if act { CornerRadius { nw: 10, ne: 10, sw: 0, se: 0 } } else { CornerRadius::same(10) };
+        ui.painter().rect_filled(r.shrink2(vec2(5.0, 0.0)), cr, t.alto.gamma_multiply(if act { 1.0 } else { s }));
         let col = if e.visible { t.texto } else { t.suave };
         let ic = match e.clase { Clase::Rubrica => ico::SIGNATURE, Clase::Sello => ico::STAMP, Clase::Texto => ico::TEXT_T };
-        ui.painter().text(r.left_center() + vec2(33.0, 0.0), Align2::CENTER_CENTER, ic, icono(18.0), t.suave);
-        ui.painter().text(r.left_center() + vec2(54.0, 0.0), Align2::LEFT_CENTER, &e.titulo, normal(13.5), col);
+        ui.painter().text(r.left_center() + vec2(DENTRO + 8.0, 0.0), Align2::CENTER_CENTER, ic, icono(18.0), t.suave);
+        ui.painter().text(r.left_center() + vec2(DENTRO + 28.0, 0.0), Align2::LEFT_CENTER, &e.titulo, normal(13.5), col);
         accesible(ui, &q, &e.titulo);
-        let mut u = ui.new_child(UiBuilder::new().max_rect(Rect::from_center_size(r.right_center() - vec2(33.0, 0.0), Vec2::splat(32.0))));
+        let mut u = ui.new_child(UiBuilder::new().max_rect(Rect::from_center_size(r.right_center() - vec2(DENTRO + 8.0, 0.0), Vec2::splat(32.0))));
         if boton_icono(&mut u, &t, if e.visible { ico::EYE } else { ico::EYE_SLASH }, if e.visible { "Ocultar" } else { "Mostrar" }, 32.0, false).clicked() {
             self.aj.plantillas[k].elementos[i].visible = !e.visible;
         }
@@ -208,8 +214,8 @@ impl App {
             Clase::Texto => {
                 let x = &mut self.aj.plantillas[k].elementos[i];
                 ui.horizontal(|ui| {
-                    ui.add_space(20.0);
-                    let w = ui.available_width() - 20.0;
+                    ui.add_space(DENTRO);
+                    let w = ui.available_width() - DENTRO;
                     ui.scope(|ui| {
                         let r = ui.add(TextEdit::singleline(&mut x.texto).font(normal(13.0)).desired_width(w).frame(Frame::new().fill(t.panel).corner_radius(9).inner_margin(Margin::symmetric(12, 8))));
                         r.on_hover_ui(|ui| ayuda_flotante(ui, "Entre llaves van los datos automáticos: {nombre}, {calidad}, {fecha} y {hora}"));
@@ -217,7 +223,7 @@ impl App {
                 });
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
-                    ui.add_space(20.0);
+                    ui.add_space(DENTRO);
                     if boton_icono(ui, &t, ico::TEXT_B, "Negrita", 32.0, x.fuerte).clicked() {
                         x.fuerte = !x.fuerte;
                     }
@@ -233,7 +239,7 @@ impl App {
             c => {
                 let hay = if c == Clase::Rubrica { self.aj.plantillas[k].rubrica.is_some() } else { self.aj.plantillas[k].sello.is_some() };
                 ui.horizontal(|ui| {
-                    ui.add_space(20.0);
+                    ui.add_space(DENTRO);
                     if boton(ui, &t, ico::IMAGE, if hay { "Cambiar imagen" } else { "Elegir imagen" }, 0.0, !hay).clicked() {
                         self.elegir_imagen(&ctx, c);
                     }
@@ -250,7 +256,7 @@ impl App {
             }
         }
         ui.add_space(14.0);
-        let r = Rect::from_min_max(pos2(ui.max_rect().left(), ini), pos2(ui.max_rect().right(), ui.cursor().top()));
-        ui.painter().set(fondo, epaint::RectShape::filled(r, 0.0, t.alto));
+        let r = Rect::from_min_max(pos2(ui.max_rect().left() + 5.0, ini), pos2(ui.max_rect().right() - 5.0, ui.cursor().top()));
+        ui.painter().set(fondo, epaint::RectShape::filled(r, CornerRadius { nw: 0, ne: 0, sw: 10, se: 10 }, t.alto));
     }
 }

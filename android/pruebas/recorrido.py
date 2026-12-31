@@ -8,6 +8,7 @@ RAIZ = os.path.abspath(AQUI + '/../..')
 SAL = RAIZ + '/capturas'
 os.makedirs(SAL, exist_ok=True)
 PQ = 'com.bernardofunes.lexleo'
+V = open(RAIZ + '/android/version.txt').read().strip()
 fallos, n = [], [0]
 
 def adb(*a, sal=False, **k):
@@ -253,12 +254,12 @@ def _():
     import hashlib, threading, http.server, functools
     d = '/tmp/servidor'; os.makedirs(d, exist_ok=True); apk = open(f'{RAIZ}/android/salida/prueba.apk', 'rb').read(); open(d + '/LexLeo.apk', 'wb').write(apk)
     json.dump([dict(tag_name='v9.9.9', draft=False, prerelease=False, body='', assets=[dict(name='LexLeo-Instalador.exe', digest='sha256:00', browser_download_url='x', size=1)]),
-        dict(tag_name='android-v1.0.0', draft=False, prerelease=False, body='Prueba', assets=[dict(name='LexLeo.apk', digest='sha256:' + hashlib.sha256(apk).hexdigest(), browser_download_url='http://10.0.2.2:8099/LexLeo.apk', size=len(apk))])], open(d + '/lista.json', 'w'))
+        dict(tag_name='android-v' + V, draft=False, prerelease=False, body='Prueba', assets=[dict(name='LexLeo.apk', digest='sha256:' + hashlib.sha256(apk).hexdigest(), browser_download_url='http://10.0.2.2:8099/LexLeo.apk', size=len(apk))])], open(d + '/lista.json', 'w'))
     s = http.server.ThreadingHTTPServer(('0.0.0.0', 8099), functools.partial(http.server.SimpleHTTPRequestHandler, directory=d)); threading.Thread(target=s.serve_forever, daemon=True).start()
     adb('uninstall', PQ); print('   ', adb('install', f'{RAIZ}/android/salida/prueba-antigua.apk').strip()[-40:])
-    sh(f'appops set {PQ} REQUEST_INSTALL_PACKAGES allow'); sh(f'am start -W -n {PQ}/.Principal'); esperar('LexLeo 1.0.0 disponible', 20); foto('actualizacion-aviso')
+    sh(f'appops set {PQ} REQUEST_INSTALL_PACKAGES allow'); sh(f'am start -W -n {PQ}/.Principal'); esperar(f'LexLeo {V} disponible', 20); foto('actualizacion-aviso')
     tocar('Actualizar'); fin = time.time() + 60; n0 = 0
-    while '1.0.0' not in sh(f'dumpsys package {PQ} | grep versionName'):
+    while V not in sh(f'dumpsys package {PQ} | grep versionName'):
         for t in ('Update', 'UPDATE', 'Actualizar', 'Install'):
             v = [x for x in ver(t) if x['pk'] != PQ]
             if v: foto('actualizacion-confirmar'); sh('input tap %d %d' % centro(v[-1])); time.sleep(3)

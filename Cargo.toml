@@ -4,7 +4,7 @@ default-members = ["."]
 
 [package]
 name = "lexleo"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 description = "LexLeo: lector de PDF con firma electrónica"
 license = "LicenseRef-Propietaria"

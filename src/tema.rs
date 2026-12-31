@@ -1,7 +1,6 @@
 //! Colores, letras y controles propios de LexLeo.
 use eframe::egui::*;
 
-pub static POPPINS_LIGERA: &[u8] = include_bytes!("../recursos/letras/Poppins_300Light.ttf");
 pub static POPPINS_MEDIA: &[u8] = include_bytes!("../recursos/letras/Poppins_500Medium.ttf");
 static ELEGANTE: &[u8] = include_bytes!("../recursos/letras/PlayfairDisplay_600SemiBold_Italic.ttf");
 
@@ -26,32 +25,34 @@ pub struct Tema {
     pub aviso: Color32,
     pub mal: Color32,
 }
+// La paleta: página 0B0C0E, tarjeta 16181C, realce 202329, borde 34383F, texto suave A3A9B4 y texto ECEDEF.
 pub const OSCURO: Tema = Tema {
-    lectura: c(0x06141B),
-    barra: c(0x06141B),
-    panel: c(0x11212D),
-    alto: c(0x253745),
-    borde: c(0x253745),
-    texto: c(0xCCD0CF),
-    suave: c(0x9BA8AB),
-    principal: c(0xCCD0CF),
-    sobre_principal: c(0x06141B),
+    lectura: c(0x0B0C0E),
+    barra: c(0x0B0C0E),
+    panel: c(0x16181C),
+    alto: c(0x202329),
+    borde: c(0x34383F),
+    texto: c(0xECEDEF),
+    suave: c(0xA3A9B4),
+    principal: c(0xECEDEF),
+    sobre_principal: c(0x0B0C0E),
     bien: c(0x8FC1A9),
     aviso: c(0xD9BE8A),
     mal: c(0xDE9A97),
 };
+// La versión clara invierte la misma paleta; los tonos intermedios son mezclas de A3A9B4 con ECEDEF y 34383F.
 pub const CLARO: Tema = Tema {
-    lectura: c(0xCCD0CF),
-    barra: c(0xCCD0CF),
-    panel: c(0xEFEFEF),
-    alto: c(0xDCE0E0),
-    borde: c(0xCCD0CF),
-    texto: c(0x06141B),
-    suave: c(0x4A5C6A),
-    principal: c(0x11212D),
-    sobre_principal: c(0xEFEFEF),
-    bien: c(0x2F7A5B),
-    aviso: c(0x8A6116),
+    lectura: c(0xD6D9DD),
+    barra: c(0xD6D9DD),
+    panel: c(0xECEDEF),
+    alto: c(0xDEE0E4),
+    borde: c(0xC4C8D0),
+    texto: c(0x0B0C0E),
+    suave: c(0x50545C),
+    principal: c(0x16181C),
+    sobre_principal: c(0xECEDEF),
+    bien: c(0x2A6F52),
+    aviso: c(0x815A12),
     mal: c(0xA63D3A),
 };
 impl Tema {
@@ -81,7 +82,10 @@ impl Tema {
     pub fn aplicar(&self, ctx: &Context, claro: bool) {
         let mut v = if claro { Visuals::light() } else { Visuals::dark() };
         v.panel_fill = self.panel;
-        v.window_fill = self.panel;
+        v.window_fill = self.alto;
+        v.window_stroke = Stroke::new(1.0, self.borde);
+        v.window_shadow = epaint::Shadow::NONE;
+        v.popup_shadow = epaint::Shadow::NONE;
         v.extreme_bg_color = self.alto;
         v.override_text_color = Some(self.texto);
         v.selection.bg_fill = self.suave.gamma_multiply(0.45);
@@ -109,8 +113,8 @@ pub fn normal(t: f32) -> FontId {
 pub fn media(t: f32) -> FontId {
     FontId::new(t, fam("media"))
 }
-pub fn ligera(t: f32) -> FontId {
-    FontId::new(t, fam("ligera"))
+pub fn fuerte(t: f32) -> FontId {
+    FontId::new(t, fam("fuerte"))
 }
 pub fn elegante(t: f32) -> FontId {
     FontId::new(t, fam("elegante"))
@@ -121,7 +125,7 @@ pub fn icono(t: f32) -> FontId {
 
 pub fn preparar(ctx: &Context) {
     let mut f = FontDefinitions::empty();
-    for (n, b) in [("normal", crate::trazos::POPPINS), ("ligera", POPPINS_LIGERA), ("media", POPPINS_MEDIA), ("elegante", ELEGANTE)] {
+    for (n, b) in [("normal", crate::trazos::POPPINS), ("fuerte", crate::trazos::POPPINS_FUERTE), ("media", POPPINS_MEDIA), ("elegante", ELEGANTE)] {
         f.font_data.insert(n.into(), std::sync::Arc::new(FontData::from_static(b)));
         f.families.insert(fam(n), vec![n.into()]);
     }
@@ -170,18 +174,54 @@ fn foco(ui: &Ui, r: &Response, rect: Rect, t: &Tema, radio: f32) {
     }
 }
 
+/// Espacio entre los bordes del panel y sus tarjetas, entre tarjetas, y del texto dentro de ellas.
+pub const IZQ: f32 = 2.0;
+pub const DER: f32 = 12.0;
+pub const HUECO: f32 = 10.0;
+pub const DENTRO: f32 = 18.0;
+pub const RADIO: f32 = 14.0;
+
+/// Bloque plano de esquinas redondas que agrupa opciones: sin sombra ni líneas.
+pub fn tarjeta(ui: &mut Ui, t: &Tema, f: impl FnOnce(&mut Ui)) {
+    let r = ui.available_rect_before_wrap();
+    let r = Rect::from_min_size(r.min + vec2(IZQ, 0.0), vec2(r.width() - IZQ - DER, r.height().max(10.0)));
+    let fondo = ui.painter().add(Shape::Noop);
+    let mut u = ui.new_child(UiBuilder::new().max_rect(r).layout(Layout::top_down(Align::Min)));
+    f(&mut u);
+    let r = Rect::from_min_size(r.min, vec2(r.width(), u.min_rect().height()));
+    ui.painter().set(fondo, Shape::rect_filled(r, RADIO, t.panel));
+    ui.advance_cursor_after_rect(r);
+    ui.add_space(HUECO);
+}
+
+/// Mosaico con el icono arriba y el nombre abajo a la izquierda.
+pub fn mosaico(ui: &mut Ui, t: &Tema, rect: Rect, icon: &str, texto: &str, detalle: &str) -> Response {
+    let r = ui.interact(rect, ui.scope_id().with(("mosaico", texto)), Sense::click());
+    let e = encima(ui, &r, 0.16);
+    let p = ui.painter();
+    p.rect_filled(rect, RADIO, t.panel.lerp_to_gamma(t.alto, e));
+    foco(ui, &r, rect, t, RADIO);
+    p.text(rect.left_top() + vec2(25.0, 24.0), Align2::CENTER_CENTER, icon, icono(19.0), t.suave.lerp_to_gamma(t.texto, e));
+    p.text(rect.left_bottom() + vec2(16.0, -18.0), Align2::LEFT_CENTER, texto, media(13.0), t.texto);
+    if !detalle.is_empty() {
+        p.circle_filled(rect.right_top() + vec2(-20.0, 22.0), 4.0, t.aviso);
+    }
+    accesible(ui, &r, &if detalle.is_empty() { texto.to_string() } else { format!("{texto}, {detalle}") });
+    r.on_hover_cursor(CursorIcon::PointingHand)
+}
+
 /// Fila a todo el ancho: texto a la izquierda, icono a la derecha.
 pub fn fila(ui: &mut Ui, t: &Tema, texto: &str, detalle: &str, icon: &str) -> Response {
     let (rect, r) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::click());
     let e = encima(ui, &r, 0.18);
     let p = ui.painter();
-    p.rect_filled(rect, 0.0, t.alto.gamma_multiply(e * 0.7));
-    foco(ui, &r, rect, t, 0.0);
-    let x = rect.left() + 24.0 + 3.0 * e;
+    p.rect_filled(rect.shrink(5.0), RADIO - 4.0, t.alto.gamma_multiply(e));
+    foco(ui, &r, rect.shrink(5.0), t, RADIO - 4.0);
+    let x = rect.left() + DENTRO;
     p.text(pos2(x, rect.center().y), Align2::LEFT_CENTER, texto, normal(13.5), t.texto);
-    p.text(pos2(rect.right() - 33.0, rect.center().y), Align2::CENTER_CENTER, icon, icono(18.0), t.suave.lerp_to_gamma(t.texto, e));
+    p.text(pos2(rect.right() - DENTRO - 8.0, rect.center().y), Align2::CENTER_CENTER, icon, icono(18.0), t.suave.lerp_to_gamma(t.texto, e));
     if !detalle.is_empty() {
-        p.text(pos2(rect.right() - 54.0, rect.center().y), Align2::RIGHT_CENTER, detalle, normal(12.0), t.suave);
+        p.text(pos2(rect.right() - DENTRO - 26.0, rect.center().y), Align2::RIGHT_CENTER, detalle, normal(12.0), t.suave);
     }
     accesible(ui, &r, texto);
     r.on_hover_cursor(CursorIcon::PointingHand)
@@ -190,11 +230,6 @@ pub fn fila(ui: &mut Ui, t: &Tema, texto: &str, detalle: &str, icon: &str) -> Re
 pub fn accesible(ui: &Ui, r: &Response, texto: &str) {
     let on = ui.is_enabled();
     r.widget_info(|| WidgetInfo::labeled(Role::Button, on, texto));
-}
-
-pub fn separador(ui: &mut Ui, t: &Tema) {
-    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
-    ui.painter().rect_filled(r, 0.0, t.borde);
 }
 
 /// Botón cuadrado de solo icono.
@@ -275,18 +310,18 @@ pub fn fila_interruptor(ui: &mut Ui, t: &Tema, texto: &str, nota: &str, on: &mut
     let mut cambio = false;
     if nota.is_empty() {
         renglon(ui, 30.0, |ui| {
-            ui.add_space(24.0);
+            ui.add_space(DENTRO);
             ui.label(RichText::new(texto).font(normal(13.5)));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.add_space(24.0);
+                ui.add_space(DENTRO);
                 cambio = interruptor(ui, t, on, texto).changed();
             });
         });
         return cambio;
     }
     ui.horizontal(|ui| {
-        ui.add_space(24.0);
-        let w = ui.available_width() - 24.0 - 52.0;
+        ui.add_space(DENTRO);
+        let w = ui.available_width() - DENTRO - 52.0;
         ui.allocate_ui_with_layout(vec2(w, 0.0), Layout::top_down(Align::Min), |ui| {
             ui.set_width(w);
             ui.label(RichText::new(texto).font(normal(13.5)));
@@ -311,14 +346,14 @@ pub fn renglon(ui: &mut Ui, alto: f32, f: impl FnOnce(&mut Ui)) {
 
 pub fn titulo_seccion(ui: &mut Ui, t: &Tema, s: &str) {
     ui.horizontal(|ui| {
-        ui.add_space(24.0);
-        ui.label(RichText::new(s).font(media(11.5)).color(t.suave));
+        ui.add_space(DENTRO);
+        ui.label(RichText::new(s).font(fuerte(13.5)).color(t.texto));
     });
 }
 pub fn nota(ui: &mut Ui, s: &str, col: Color32) {
     ui.horizontal(|ui| {
-        ui.add_space(24.0);
-        let w = ui.available_width() - 24.0;
+        ui.add_space(DENTRO);
+        let w = ui.available_width() - DENTRO;
         ui.allocate_ui_with_layout(vec2(w, 0.0), Layout::top_down(Align::Min), |ui| {
             ui.set_width(w);
             ui.add(Label::new(RichText::new(s).font(normal(12.0)).color(col)).wrap());
@@ -334,11 +369,9 @@ pub fn campo(ui: &mut Ui, t: &Tema, v: &mut String, pista: &str, ancho: f32, cla
             .font(normal(13.5))
             .password(clave)
             .desired_width(ancho)
-            .frame(Frame::new().fill(t.alto).corner_radius(9).inner_margin(Margin::symmetric(12, 9))),
+            .frame(Frame::new().fill(t.alto).corner_radius(10).inner_margin(Margin::symmetric(12, 9))),
     );
-    if r.has_focus() {
-        ui.painter().rect_stroke(r.rect, 9.0, Stroke::new(1.2, t.suave), StrokeKind::Inside);
-    }
+    ui.painter().rect_stroke(r.rect, 10.0, Stroke::new(1.0, if r.has_focus() { t.suave } else { t.borde }), StrokeKind::Inside);
     r
 }
 
