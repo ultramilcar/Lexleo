@@ -64,8 +64,10 @@ def uri(nombre, tabla='file'):
     for _ in range(20):
         r = sh(f"content query --uri content://media/external/{tabla} --projection _id --where \"_display_name='{nombre}'\"")
         m = re.search(r'_id=(\d+)', r)
-        if m: return f'content://media/external/{tabla}/{m.group(1)}' if tabla != 'images/media' else f'content://media/external/images/media/{m.group(1)}'
-        time.sleep(.5)
+        if m: return f'content://media/external/{tabla}/{m.group(1)}'
+        d = 'Pictures' if nombre.endswith('.jpg') else 'Download'
+        if not caso(f'/sdcard/{d}/{nombre}'): subir()
+        print('   buscando', nombre, sh(f"content call --uri content://media --method scan_file --arg '/sdcard/{d}/{nombre}'").strip()[:160]); time.sleep(2)
     raise AssertionError('no se halló ' + nombre)
 def guardar(nombre=None):
     tocar('Guardar', espera=.9)
@@ -85,9 +87,13 @@ def caso(ruta): return [l for l in sh(f'ls -1 "{ruta}"').splitlines() if l.strip
 
 ancho, alto = map(int, re.search(r'(\d+)x(\d+)', sh('wm size')).groups())
 print('pantalla', ancho, alto, sh('getprop ro.build.version.release').strip())
-for f in ['Escrito de prueba.pdf']: adb('push', f'{RAIZ}/pruebas/{f}', f'/sdcard/Download/{f}')
-for f in ['noche', 'formulario', 'tarjeta']: adb('push', f'{RAIZ}/pruebas/fotos/{f}.jpg', f'/sdcard/Pictures/{f}.jpg')
-sh('for f in /sdcard/Download/*.pdf /sdcard/Pictures/*.jpg; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" >/dev/null; content call --uri content://media --method scan_file --arg "$f" >/dev/null 2>&1; done')
+def subir():
+    adb('push', f'{RAIZ}/pruebas/Escrito de prueba.pdf', '/sdcard/Download/Escrito de prueba.pdf')
+    for f in ['noche', 'formulario', 'tarjeta']: adb('push', f'{RAIZ}/pruebas/fotos/{f}.jpg', f'/sdcard/Pictures/{f}.jpg')
+for _ in range(40):
+    if sh('getprop sys.boot_completed').strip() == '1' and caso('/sdcard') : break
+    time.sleep(2)
+time.sleep(12); subir()
 print(adb('install', '-r', f'{RAIZ}/android/salida/prueba.apk').strip()[-60:])
 print(adb('install', '-r', f'{RAIZ}/android/salida/falsa.apk').strip()[-60:])
 sh('settings put global hide_error_dialogs 1; settings put secure show_ime_with_hard_keyboard 0')
@@ -96,6 +102,7 @@ for _ in range(20):
     if v: sh('input tap %d %d' % centro(v[-1]))
     time.sleep(1.5)
     if not ver('Wait'): break
+sh('settings put global hide_error_dialogs 1')
 adb('logcat', '-c')
 
 @paso('Inicio')
@@ -222,7 +229,7 @@ def _():
 @paso('Cámara: toma sola cada hoja')
 def _():
     sh('input keyevent KEYCODE_HOME'); time.sleep(.6); sh(f'pm grant {PQ} android.permission.CAMERA'); sh(f'am start -a {PQ}.ESCANEAR -n {PQ}/.Principal'); esperar('Tomar foto', 20)
-    for i in range(9): time.sleep(2.6); foto(f'camara-{i}')
+    for i in range(8): time.sleep(2.4); foto(f'camara-{i}')
     if not ver('Revisar', False): tocar('Tomar foto', espera=5); foto('camara-a-mano')
     tocar('Revisar', 20, False); esperar('Guardar PDF', 20); sin('Mejorando', 60); time.sleep(1); foto('camara-pagina'); print('   ', [x['t'] for x in ver('Página', False) if x['t']])
     sh('input keyevent KEYCODE_BACK'); time.sleep(.6); foto('dejar-escaneo'); tocar('Conservar'); time.sleep(1); foto('inicio-pendiente')
@@ -237,7 +244,8 @@ def _():
 
 @paso('Ajustes y apariencia clara')
 def _():
-    sh('input keyevent KEYCODE_BACK'); time.sleep(1); tocar('Ajustes'); time.sleep(.8); foto('ajustes'); tocar('Clara'); time.sleep(.6); foto('ajustes-claro'); tocar('Revisar actualizaciones'); time.sleep(4); foto('actualizaciones')
+    if not ver('Ajustes'): sh('input keyevent KEYCODE_BACK'); time.sleep(1)
+    tocar('Ajustes'); time.sleep(.8); foto('ajustes'); tocar('Clara'); time.sleep(.6); foto('ajustes-claro'); tocar('Revisar actualizaciones'); time.sleep(4); foto('actualizaciones')
     sh('input keyevent KEYCODE_BACK'); time.sleep(.8); foto('inicio-claro'); tocar('Contrato de prueba'); esperar('Marcar', 15); time.sleep(1.5); foto('lector-claro'); tocar('Marcar'); time.sleep(.6); foto('marcas-claro')
 
 @paso('Sin cierres inesperados')

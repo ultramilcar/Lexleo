@@ -10,11 +10,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 struct Abierto {
     h: Doc,
-    datos: Vec<u8>,
+    datos: Arc<Vec<u8>>,
     paginas: Vec<(f32, f32)>,
     textos: HashMap<usize, Vec<Caracter>>,
 }
@@ -58,7 +58,7 @@ impl Taller {
         }
         d.textos.get(&pag)
     }
-    fn cargar(&mut self, datos: Vec<u8>, clave: Option<&str>) -> Value {
+    fn cargar(&mut self, datos: Arc<Vec<u8>>, clave: Option<&str>) -> Value {
         match self.pf.abrir(&datos, clave) {
             Err(ErrorAbrir::Clave) => json!({"error": if clave.is_some() { "clave-mala" } else { "clave" }}),
             Err(ErrorAbrir::Danado) => json!({"error": "El archivo está dañado o no es un PDF."}),
@@ -80,7 +80,7 @@ pub fn abrir(ruta: &str, clave: Option<&str>) -> String {
         Ok(d) => d,
         Err(e) => return json!({"error": e.to_string()}).to_string(),
     };
-    con(|t| t.cargar(datos, clave)).unwrap_or_else(|e| json!({"error": e})).to_string()
+    con(|t| t.cargar(Arc::new(datos), clave)).unwrap_or_else(|e| json!({"error": e})).to_string()
 }
 
 pub fn cerrar(id: i64) {
@@ -245,7 +245,7 @@ pub fn sin_marcas(id: i64, quitar: &str) -> String {
     con(|t| {
         let datos = t.docs.get(&id)?.datos.clone();
         let v = con_marcas(&datos, "[]", quitar).ok()?;
-        Some(t.cargar(v, None))
+        Some(t.cargar(Arc::new(v), None))
     })
     .ok()
     .flatten()
@@ -260,11 +260,15 @@ pub fn analizar(id: i64) -> String {
 }
 
 fn analizar_datos(datos: &[u8]) -> Value {
-    let (editable, motivo, viejas) = match escritura::leer(datos) {
-        Ok((_, doc)) => (true, String::new(), escritura::existentes(&doc)),
-        Err(e) => (false, e.to_string(), vec![]),
+    let (editable, motivo, viejas, firmas) = match escritura::leer(datos) {
+        Ok((base, doc)) => {
+            // La estructura ya leída sirve también para las firmas, salvo que hubiera que repararla.
+            let f = if matches!(base, std::borrow::Cow::Borrowed(_)) { verificar::revisar_doc(datos, &doc) } else { verificar::revisar(datos) };
+            (true, String::new(), escritura::existentes(&doc), f)
+        }
+        Err(e) => (false, e.to_string(), vec![], verificar::revisar(datos)),
     };
-    let firmas: Vec<Value> = verificar::revisar(datos)
+    let firmas: Vec<Value> = firmas
         .iter()
         .map(|f| {
             json!({"nombre": f.nombre, "titulo": f.titulo, "emisor": f.emisor, "cuando": f.cuando, "integra": f.integra, "bcr": f.del_bcr,

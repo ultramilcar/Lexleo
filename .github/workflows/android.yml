@@ -74,6 +74,38 @@ jobs:
           path: android/salida
           retention-days: 5
 
+  publicar:
+    # Firma con la clave del proyecto (secreto FIRMA) y publica; la aplicación instalada encuentra esta versión sola.
+    needs: compilar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          name: apk
+          path: salida
+      - name: Firmar y publicar
+        env:
+          FIRMA: ${{ secrets.FIRMA }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(tr -d '[:space:]' < android/version.txt)
+          if gh release view "android-v$v" >/dev/null 2>&1; then echo "La versión $v ya está publicada."; exit 0; fi
+          if [ -z "$FIRMA" ]; then echo "::warning::Falta el secreto FIRMA: la versión $v quedó sin firmar ni publicar."; exit 0; fi
+          umask 077
+          printf %s "${FIRMA%%:*}" > "$RUNNER_TEMP/clave"
+          printf %s "${FIRMA#*:}" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/llave.p12"
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/3[6-9]* | sort -V | tail -1)
+          "$bt/zipalign" -P 16 -f 4 salida/LexLeo-sin-firmar.apk "$RUNNER_TEMP/a.apk"
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/llave.p12" --ks-type PKCS12 --ks-pass "file:$RUNNER_TEMP/clave" --out LexLeo.apk "$RUNNER_TEMP/a.apk"
+          rm -f "$RUNNER_TEMP/clave" "$RUNNER_TEMP/llave.p12"
+          # Solo se publica si es la misma clave de siempre: con otra, los teléfonos rechazarían la actualización.
+          h=$("$bt/apksigner" verify --print-certs LexLeo.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          [ "$h" = "$(tr -d '[:space:]' < android/huella.txt)" ] || { echo "La clave de FIRMA no es la de LexLeo ($h)"; exit 1; }
+          gh release create "android-v$v" LexLeo.apk --title "LexLeo $v para Android" --notes-file android/NOVEDADES.md --target "$GITHUB_SHA" --latest=false
+
   telefono:
     needs: compilar
     if: github.ref != 'refs/heads/main'
@@ -121,7 +153,8 @@ jobs:
       - name: Subir capturas
         if: always()
         run: |
-          [ -d capturas ] || exit 0
+          mkdir -p capturas/compilado
+          cp android/salida/LexLeo-sin-firmar.apk android/salida/mapping.txt capturas/compilado/ || true
           cd capturas
           git init -q -b capturas-android
           git config user.name "github-actions"
