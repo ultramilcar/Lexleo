@@ -90,6 +90,12 @@ for f in ['noche', 'formulario', 'tarjeta']: adb('push', f'{RAIZ}/pruebas/fotos/
 sh('for f in /sdcard/Download/*.pdf /sdcard/Pictures/*.jpg; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" >/dev/null; content call --uri content://media --method scan_file --arg "$f" >/dev/null 2>&1; done')
 print(adb('install', '-r', f'{RAIZ}/android/salida/prueba.apk').strip()[-60:])
 print(adb('install', '-r', f'{RAIZ}/android/salida/falsa.apk').strip()[-60:])
+sh('settings put global hide_error_dialogs 1; settings put secure show_ime_with_hard_keyboard 0')
+for _ in range(20):
+    v = ver('Wait')
+    if v: sh('input tap %d %d' % centro(v[-1]))
+    time.sleep(1.5)
+    if not ver('Wait'): break
 adb('logcat', '-c')
 
 @paso('Inicio')
@@ -213,10 +219,12 @@ def _():
     sh(f'am start -n {PQ}/.Principal'); esperar('Documento firmado', 15); foto('firmado-solo')
     q = bajar('/sdcard/Download/Escrito de prueba.pdf', '/tmp/q3.pdf'); assert open(q, 'rb').read() == open('/tmp/r3f.pdf', 'rb').read()
 
-@paso('Cámara')
+@paso('Cámara: toma sola cada hoja')
 def _():
-    sh('input keyevent KEYCODE_HOME'); time.sleep(.6); sh(f'pm grant {PQ} android.permission.CAMERA'); sh(f'am start -a {PQ}.ESCANEAR -n {PQ}/.Principal'); esperar('Tomar foto', 15); time.sleep(5); foto('camara'); time.sleep(2); foto('camara-2')
-    tocar('Tomar foto', espera=.2); time.sleep(5); foto('camara-tomada'); tocar('Revisar', 15, False); esperar('Página 1', 20, False); sin('Mejorando', 40); time.sleep(1); foto('camara-pagina')
+    sh('input keyevent KEYCODE_HOME'); time.sleep(.6); sh(f'pm grant {PQ} android.permission.CAMERA'); sh(f'am start -a {PQ}.ESCANEAR -n {PQ}/.Principal'); esperar('Tomar foto', 20)
+    for i in range(9): time.sleep(2.6); foto(f'camara-{i}')
+    if not ver('Revisar', False): tocar('Tomar foto', espera=5); foto('camara-a-mano')
+    tocar('Revisar', 20, False); esperar('Guardar PDF', 20); sin('Mejorando', 60); time.sleep(1); foto('camara-pagina'); print('   ', [x['t'] for x in ver('Página', False) if x['t']])
     sh('input keyevent KEYCODE_BACK'); time.sleep(.6); foto('dejar-escaneo'); tocar('Conservar'); time.sleep(1); foto('inicio-pendiente')
 
 @paso('Tarjeta: ambas caras en una hoja')
