@@ -252,7 +252,7 @@ fun Lector(app: App, d: Documento) {
                     val p = d.aPdf(pag, inicio)
                     toque.performHapticFeedback(HapticFeedbackType.LongPress)
                     alcance.launch {
-                        val r = withContext(HiloPdf) { Nucleo.cursor(d.id, pag, p.x, p.y, 14f).takeIf { it >= 0 }?.let { Nucleo.palabra(d.id, pag, it) } }
+                        val r = withContext(HiloPdf) { Nucleo.cursor(d.id, pag, p.x, p.y, 36f).takeIf { it >= 0 }?.let { Nucleo.palabra(d.id, pag, it) } }
                         if (r != null) d.seleccion = Seleccion(pag, r[0], r[1])
                     }
                     continue
@@ -352,7 +352,7 @@ fun Lector(app: App, d: Documento) {
 
         // Barra superior
         AnimatedVisibility(barras || buscando, Modifier.align(Alignment.TopCenter), enter = fadeIn() + slideInVertically { -it / 2 }, exit = fadeOut() + slideOutVertically { -it / 2 }) {
-            Box(Modifier.fillMaxWidth().background(T.panel.copy(alpha = .97f)).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+            Box(Modifier.fillMaxWidth().background(T.panel).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
                 if (buscando) Buscador(d, { buscando = false; d.hallazgos = emptyList() }) { irAnimado(it) }
                 else Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     BotonIcono(Ic.ARROW_LEFT, "Volver") { salir() }
@@ -376,7 +376,7 @@ fun Lector(app: App, d: Documento) {
 
         // Barra inferior
         AnimatedVisibility((barras || d.util != Util.Ver) && !buscando, Modifier.align(Alignment.BottomCenter), enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut() + slideOutVertically { it / 2 }) {
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(T.panel.copy(alpha = .98f)).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(T.panel).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
                 AnimatedContent(d.util != Util.Ver, label = "barra", transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) using SizeTransform(clip = false) }) { marcando ->
                     if (marcando) BarraMarcas(app, d) else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), Arrangement.SpaceEvenly) {
                         BotonBarra(Ic.SIGNATURE, "Firmar") { hoja = "firmar" }

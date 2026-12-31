@@ -91,6 +91,7 @@ class Escaneo(private val app: App) {
                 val bien = withContext(Dispatchers.IO) { runCatching { r.openInputStream(u)!!.use { e -> f.outputStream().use { e.copyTo(it) } }; f.length() > 0 }.getOrDefault(false) }
                 if (bien) agregar(f, null) else malas++
             }
+            if (paginas.isEmpty() && app.pantalla is Pantalla.Revisar) app.soloInicio()
             if (malas > 0) app.decir(if (malas == 1) "Una imagen no se pudo leer." else "$malas imágenes no se pudieron leer.")
         }
     }

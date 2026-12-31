@@ -101,6 +101,7 @@ jobs:
           ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back virtualscene -virtualscene-poster wall=/tmp/cartel.png -virtualscene-poster table=/tmp/cartel.png
+          pre-emulator-launch-script: $ANDROID_HOME/emulator/emulator -help-camera-back; $ANDROID_HOME/emulator/emulator -help-virtualscene-poster; true
           script: python3 android/pruebas/recorrido.py
       - name: Subir capturas
         if: always()

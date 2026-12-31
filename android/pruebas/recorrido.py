@@ -67,9 +67,17 @@ def uri(nombre, tabla='file'):
         if m: return f'content://media/external/{tabla}/{m.group(1)}' if tabla != 'images/media' else f'content://media/external/images/media/{m.group(1)}'
         time.sleep(.5)
     raise AssertionError('no se halló ' + nombre)
+def guardar(nombre=None):
+    tocar('Guardar', espera=.9)
+    if nombre: foto(nombre)
+    fin = time.time() + 15
+    while ver('Guardar'):
+        if time.time() > fin: raise AssertionError('no terminó de guardar')
+        time.sleep(.3)
+    time.sleep(.6)
 def abrir_pdf(nombre, accion='VIEW'):
     u = uri(nombre)
-    extra = f'-d {u}' if accion == 'VIEW' else f'--eu android.intent.extra.STREAM {u}'
+    extra = f'-d {u}' if accion == 'VIEW' else f'-d {u} --eu android.intent.extra.STREAM {u}'
     print(sh(f'am start -a android.intent.action.{accion} -t application/pdf {extra} --grant-read-uri-permission -n {PQ}/.Principal').strip()[-120:])
 def bajar(ruta, a):
     adb('pull', ruta, a); assert os.path.getsize(a) > 0; return a
@@ -91,13 +99,13 @@ def _():
 @paso('Escanear una foto de la galería')
 def _():
     u = uri('noche.jpg', 'images/media')
-    print(sh(f'am start -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM {u} --grant-read-uri-permission -n {PQ}/.Principal').strip()[-100:])
+    print(sh(f'am start -a android.intent.action.SEND -t image/jpeg -d {u} --eu android.intent.extra.STREAM {u} --grant-read-uri-permission -n {PQ}/.Principal').strip()[-100:])
     esperar('Página 1 de 1', 20); sin('Mejorando', 40); time.sleep(1); foto('escaneo-revisar')
 
 @paso('Agregar otra foto y cambiar el filtro')
 def _():
     u = uri('formulario.jpg', 'images/media')
-    sh(f'am start -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM {u} --grant-read-uri-permission -n {PQ}/.Principal')
+    sh(f'am start -a android.intent.action.SEND -t image/jpeg -d {u} --eu android.intent.extra.STREAM {u} --grant-read-uri-permission -n {PQ}/.Principal')
     esperar('Página 2 de 2', 20); sin('Mejorando', 40)
     tocar('Filtro'); foto('escaneo-filtros'); tocar('Blanco y negro'); sin('Mejorando', 40); time.sleep(1); foto('escaneo-negro')
     tocar('Filtro')
@@ -134,7 +142,7 @@ def _():
     tocar('Texto'); tocar('Color oscuro'); sh(f'input tap {int(W*.3)} {y+520}'); time.sleep(.8)
     e = [x for x in nodos() if 'EditText' in x['c']][-1]; sh('input tap %d %d' % centro(e)); sh("input text 'Revisado%sen%soriginal'"); time.sleep(.5); foto('marcas-texto')
     tocar('Poner'); time.sleep(.6); foto('marcas'); tocar('Deshacer'); tocar('Rehacer')
-    tocar('Terminar de marcar'); tocar('Guardar'); esperar('Guardado', 10); time.sleep(1); foto('marcas-guardadas')
+    tocar('Terminar de marcar'); guardar('marcas-guardadas')
     v = [x for x in caso('/sdcard/Documents/LexLeo') if x.endswith('.pdf')]; p = bajar('/sdcard/Documents/LexLeo/' + v[0], '/tmp/marcado.pdf')
     a, b = open('/tmp/escaneo.pdf', 'rb').read(), open(p, 'rb').read(); assert b.startswith(a) and len(b) > len(a)
     from pypdf import PdfReader
@@ -146,7 +154,7 @@ def _():
 def _():
     tocar('Marcar'); tocar('Borrar')
     H = [x for x in nodos() if x['d'].startswith('Página 1')][-1]['b'][3]; y = int(H * .3)
-    sh(f'input tap {int(ancho*.6)} {y+60}'); time.sleep(1.6); foto('marca-borrada'); tocar('Guardar'); esperar('Guardado', 10)
+    sh(f'input tap {int(ancho*.6)} {y+60}'); time.sleep(1.6); foto('marca-borrada'); guardar()
     from pypdf import PdfReader
     v = [x for x in caso('/sdcard/Documents/LexLeo') if x.endswith('.pdf')]
     t = [str(x.get_object()['/Subtype']) for x in PdfReader(bajar('/sdcard/Documents/LexLeo/' + v[0], '/tmp/m2.pdf')).pages[0]['/Annots']]; print('   ', t); assert '/Square' not in t and len(t) == 4
@@ -172,11 +180,11 @@ def _():
 @paso('Abrir un PDF de otra aplicación, seleccionar y buscar')
 def _():
     abrir_pdf('Escrito de prueba.pdf'); esperar('Marcar', 15); time.sleep(1.5); foto('lector-texto')
-    x, y = int(ancho * .4), int(alto * .33); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(.8); foto('seleccion')
+    x, y = int(ancho * .4), int(alto * .338); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(.8); foto('seleccion')
     if ver('Resaltar'): tocar('Resaltar')
     else: raise AssertionError('no salió el menú de selección')
-    foto('resaltado'); tocar('Guardar'); esperar('Guardado en Documentos', 10, False); print('   ', caso('/sdcard/Documents/LexLeo'))
-    sin('Guardado en Documentos'); tocar('Buscar en el documento'); sh("input text 'notificacion'"); time.sleep(2.5); foto('busqueda'); esperar('1/', 5, False)
+    foto('resaltado'); guardar('guardado-aparte'); print('   ', caso('/sdcard/Documents/LexLeo')); assert 'Escrito de prueba.pdf' in caso('/sdcard/Documents/LexLeo')
+    tocar('Buscar en el documento'); sh("input text 'notificacion'"); time.sleep(2.5); foto('busqueda'); esperar('1/', 5, False)
     tocar('Cerrar búsqueda'); sh('input keyevent KEYCODE_BACK') if ver('Cerrar búsqueda') else None
 
 @paso('Acercamiento')
@@ -197,7 +205,7 @@ def _():
 def _():
     tocar('Escrito de prueba'); esperar('Marcar', 15); time.sleep(1)
     antes = len(open(f'{RAIZ}/pruebas/Escrito de prueba.pdf', 'rb').read())
-    tocar('Marcar'); tocar('Marco'); sh(f'input swipe {int(ancho*.2)} {int(alto*.5)} {int(ancho*.7)} {int(alto*.6)} 400'); tocar('Terminar de marcar'); tocar('Guardar'); esperar('Guardado', 10)
+    tocar('Marcar'); tocar('Marco'); sh(f'input swipe {int(ancho*.2)} {int(alto*.5)} {int(ancho*.7)} {int(alto*.6)} 400'); tocar('Terminar de marcar'); guardar()
     p = bajar('/sdcard/Download/Escrito de prueba.pdf', '/tmp/e.pdf'); assert os.path.getsize(p) > antes, 'no se guardó sobre el original'
     tocar('Firmar'); tocar('Continuar en Firma365'); esperar('Recibido', 10, False)
     p = bajar('/sdcard/Download/recibido.pdf', '/tmp/r3.pdf'); subprocess.run([sys.executable, AQUI + '/firmar.py', p, '/tmp/r3f.pdf'], check=True)
@@ -216,7 +224,7 @@ def _():
     tocar('Continuar'); time.sleep(.8); 
     while ver('Borrar') and not ver('Escanear'): tocar('Borrar'); x = [v for v in ver('Borrar')]; sh('input tap %d %d' % centro(x[-1])); time.sleep(1)
     u = uri('tarjeta.jpg', 'images/media')
-    for _ in range(2): sh(f'am start -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM {u} --grant-read-uri-permission -n {PQ}/.Principal'); time.sleep(3)
+    for _ in range(2): sh(f'am start -a android.intent.action.SEND -t image/jpeg -d {u} --eu android.intent.extra.STREAM {u} --grant-read-uri-permission -n {PQ}/.Principal'); time.sleep(3)
     esperar('Página 2 de 2', 20); sin('Mejorando', 40); time.sleep(.8); foto('tarjeta'); tocar('Guardar PDF'); time.sleep(.7); foto('tarjeta-guardar'); tocar('Guardar'); esperar('Marcar', 20); time.sleep(2); foto('tarjeta-pdf')
 
 @paso('Ajustes y apariencia clara')
