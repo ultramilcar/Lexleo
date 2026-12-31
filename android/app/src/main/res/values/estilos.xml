@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#06141B</color>
+    <color name="icono_fondo">#11212D</color>
+    <style name="Base" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:colorBackground">@color/fondo</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+    <style name="Inicio" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/fondo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/inicio</item>
+        <item name="postSplashScreenTheme">@style/Base</item>
+    </style>
+</resources>

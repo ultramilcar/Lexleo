@@ -6,7 +6,7 @@ mod salida;
 
 pub use hoja::{Hoja, detectar};
 pub use limpieza::{Filtro, Tamano, procesar};
-pub use salida::{Hojas, Pagina, escribir_pdf};
+pub use salida::{Hojas, Pagina, escribir_pdf, vista};
 
 /// Imagen en color de 8 bits por canal, sin transparencia.
 #[derive(Clone)]

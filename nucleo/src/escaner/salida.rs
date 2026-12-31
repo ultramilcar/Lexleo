@@ -178,3 +178,8 @@ pub fn escribir_pdf(pags: &[Pagina], modo: Hojas, titulo: &str) -> Vec<u8> {
     let _ = write!(o, "trailer\n<</Size {}/Root 1 0 R/Info 3 0 R/ID[<{id}><{id}>]>>\nstartxref\n{x}\n%%EOF\n", pos.len() + 1);
     o
 }
+
+/// Imagen para mostrar en pantalla.
+pub fn vista(f: &Foto) -> Vec<u8> {
+    con(&f.px, f.w, f.h, 84, ColorType::Rgb)
+}

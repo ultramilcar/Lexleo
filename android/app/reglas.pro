@@ -1,0 +1,2 @@
+-keepclasseswithmembernames class com.bernardofunes.lexleo.Nucleo { native <methods>; }
+-keepattributes SourceFile,LineNumberTable

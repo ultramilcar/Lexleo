@@ -1,7 +1,8 @@
 name: LexLeo
 on:
   push:
-    branches: ["**", "!capturas"]
+    branches: ["**", "!capturas", "!capturas-android"]
+    paths-ignore: ["android/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -52,6 +53,8 @@ jobs:
           $env:LEXLEO_PDFIUM = "$pwd\salida\app\pdfium.dll"
           $env:LEXLEO_PRUEBAS = "$pwd\pruebas"
           $env:LEXLEO_RED = if ($env:GITHUB_REF -ne 'refs/heads/main') { '1' } else { $null }
+          cargo test --release -p nucleo -- --nocapture
+          if ($LASTEXITCODE) { exit 1 }
           cargo test --release -- --nocapture --test-threads=1
           if ($LASTEXITCODE) { exit 1 }
       - name: Compilar
